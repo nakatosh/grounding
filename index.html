@@ -302,7 +302,7 @@
   <div class="menu-wrap">
     <button type="button" class="BT btn-map" id="btn-open-map" onclick="openMap()">マップを開く</button>
 
-    <label for="file" class="file-btn" id="btn-import-label">測定CSV読込<input type="file" id="file" accept=".csv" /></label>
+    <label for="file" class="file-btn" id="btn-import-label">測定CSV読込<input type="file" id="file" accept=".csv,text/csv,text/comma-separated-values,text/plain" /></label>
 
     <button type="button" class="BT" onclick="getCount()">件数・進捗確認</button>
 
@@ -1010,13 +1010,22 @@
 
       var reader = new FileReader();
       reader.onload = async function() {
-        var text = reader.result || "";
-        if (text.charCodeAt(0) === 0xFEFF) text = text.substring(1);
+        var buf = new Uint8Array(reader.result);
+        var text = "";
+        try {
+          text = new TextDecoder("utf-8").decode(buf);
+          if (text.indexOf("\uFFFD") !== -1) {
+            text = new TextDecoder("shift_jis").decode(buf);
+          }
+        } catch (err) {
+          text = new TextDecoder("utf-8").decode(buf);
+        }
+        text = text.replace(/^\uFEFF/, "");
         var rows = parseCSV(text);
         if (rows.length < 2) { alert("データが空かヘッダー行がありません。"); return; }
 
         var col = {};
-        rows[0].forEach(function(h, idx) { col[h.replace(/[\r\n\s"]/g, "")] = idx; });
+        rows[0].forEach(function(h, idx) { col[h.replace(/[\r\n\s"\uFEFF]/g, "")] = idx; });
         function getColIdx(cands) {
           for (var i = 0; i < cands.length; i++) if (col[cands[i]] !== undefined) return col[cands[i]];
           return -1;
@@ -1253,7 +1262,7 @@
           };
         }
       };
-      reader.readAsText(fileData);
+      reader.readAsArrayBuffer(fileData);
     }, false);
 
     function exportDesignSummaryCSV() {
