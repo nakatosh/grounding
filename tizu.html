@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8"/>
+<title>接地測定・改修 統合マップ</title>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=yes"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" crossorigin=""/>
+<style>
+  *, *::before, *::after {
+    box-sizing: border-box;
+    font-family: "Meiryo", "メイリオ", sans-serif !important;
+    font-weight: 400 !important;
+  }
+
+  html, body {
+    font-size: 14px;
+    padding: 0;
+    margin: 0;
+    height: 100%;
+    color: #1f2937;
+  }
+
+  #map { height: 100%; width: 100%; }
+
+  #filter-bar {
+    position: absolute; top: 10px; left: 50px; right: 56px; z-index: 1000;
+    background: rgba(255,255,255,0.96); padding: 4px 7px; border-radius: 6px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.2); font-size: 12px;
+    display: flex; align-items: center; gap: 5px;
+    white-space: nowrap; overflow: hidden;
+  }
+  #filter-bar select {
+    font-size: 12.5px; padding: 2px 4px; border-radius: 4px;
+    border: 1px solid #cbd5e1; max-width: 135px; min-width: 90px; background: #fff;
+  }
+  #mode-pill {
+    padding: 2px 5px; border-radius: 4px; font-size: 11px;
+    color: #fff; background: #334155; flex-shrink: 0;
+  }
+  #mode-pill.kaishu { background: #9a5b32; }
+  #group-stat { font-size: 11px; color: #475569; overflow: hidden; text-overflow: ellipsis; }
+
+  #map-legend {
+    position: absolute; bottom: 24px; right: 10px; z-index: 1000;
+    background: rgba(255,255,255,0.94); border: 1px solid #cbd5e1;
+    border-radius: 6px; padding: 5px 8px; font-size: 11.5px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.18); color: #334155;
+    line-height: 1.5;
+  }
+  #map-legend summary {
+    cursor: pointer; list-style: none; font-size: 11.5px; color: #1f2937;
+  }
+  #map-legend summary::-webkit-details-marker { display: none; }
+  .lg-row { display: flex; align-items: center; gap: 5px; margin-top: 2px; }
+  .lg-dot {
+    display: inline-block; width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0;
+  }
+
+  #pole-info-box, #pole-info-box-m {
+    display: flex; flex-wrap: wrap; gap: 3px; margin: 0 28px 4px 0;
+    padding-bottom: 3px; border-bottom: 1px solid #e5e7eb;
+  }
+  .badge {
+    background: #334155; color: #fff; padding: 1px 5px;
+    border-radius: 3px; font-size: 11px;
+  }
+  .badge-design { background: #475569; }
+  .badge-manage { background: #64748b; }
+  .badge-type { background: #334155; }
+  .badge-judge { background: #9a5b32; }
+
+  #pole-tabs { display: flex; gap: 4px; margin-bottom: 3px; }
+  .pole-tab-btn {
+    flex: 1; padding: 3px 5px; font-size: 12px;
+    border: 1px solid #cbd5e1; border-radius: 4px;
+    background: #f3f4f6; color: #334155; cursor: pointer;
+  }
+  .pole-tab-btn.active { background: #9a5b32; color: #fff; border-color: #7c4726; }
+
+  #target-banner {
+    background: #f7f1ec; border: 1px solid #d9c3b0; border-radius: 5px;
+    padding: 3px 7px; margin-bottom: 3px;
+    display: flex; justify-content: space-between; align-items: center; gap: 6px;
+  }
+  .target-main { font-size: 14px; color: #7c4726; }
+  .target-sub { font-size: 11px; color: #475569; text-align: right; line-height: 1.25; }
+
+  #live-judge-box {
+    padding: 3px 6px; border-radius: 4px; font-size: 12px;
+    text-align: center; margin: 2px 0 3px 0; display: none;
+  }
+  .judge-ok { background: #f2f7f4; color: #27593a; border: 1px solid #c5dccd; }
+  .judge-ng { background: #fcf6f6; color: #991b1b; border: 1px solid #e5c3c3; }
+  .judge-info { background: #eef2f6; color: #334155; border: 1px solid #cbd5e1; }
+
+  #orig-note-bar {
+    font-size: 11px; color: #7c5812; background: #fbf8f1;
+    border: 1px solid #e2d1a8; border-radius: 4px;
+    padding: 2px 6px; margin-bottom: 3px; display: none;
+  }
+
+  .BT {
+    display: block; width: 100%; border: 1px solid #cbd5e1;
+    font-size: 16px; text-align: center; padding: 1px 2px;
+    height: 29px; border-radius: 4px; background: #fff;
+  }
+  .t1 {
+    display: block; width: 100%; border: 1px solid #cbd5e1;
+    font-size: 14px; padding: 1px 5px; height: 27px;
+    border-radius: 4px; background: #fff;
+  }
+  table { table-layout: fixed; width: 100%; margin: 0 auto; border-collapse: collapse; }
+  td { padding: 1px 2px; font-size: 12px; vertical-align: middle; }
+  input:focus, select:focus, textarea:focus { background-color: #fbf8f1; outline: none; }
+
+  .icon3 {
+    width: 15px !important; height: 15px !important; border-radius: 15px;
+    border: 3px solid #fdfdfd; box-shadow: 1px 1px 4px rgba(0,0,0,0.8);
+    background-color: #2563eb;
+  }
+  .divicon2 {
+    color: #991b1b; font-size: 11.5px;
+    text-shadow: 1px 1px 2px #fff, -1px -1px 2px #fff;
+  }
+
+  #pop-up { display: none; }
+  .overlay { display: none; }
+  #pop-up:checked + .overlay {
+    display: flex; align-items: flex-start; justify-content: center; z-index: 9999;
+    background-color: rgba(0,0,0,0.38); position: fixed; width: 100%; height: 100%;
+    top: 0; left: 0; padding-top: 4px;
+  }
+  .window {
+    width: 97%; max-width: 420px; max-height: 46vh;
+    overflow-y: auto; -webkit-overflow-scrolling: touch;
+    background-color: #fff; border-radius: 8px;
+    padding: 6px 8px 8px; position: relative;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.28); border: 1px solid #cbd5e1;
+  }
+  .close {
+    cursor: pointer; position: absolute; top: 2px; right: 8px;
+    font-size: 22px; line-height: 1; color: #64748b;
+  }
+  .mat-table { border-collapse: collapse; margin-top: 3px; font-size: 11px; }
+  .mat-table td { border: 1px solid #d6dbe0; padding: 1px; text-align: center; }
+  .mat-table .mat-head { background: #f3f4f6; color: #475569; padding: 1px; font-size: 10.5px; }
+  .mat-table .BT { height: 26px; font-size: 14px; border: none; border-radius: 0; }
+
+  .btn-save-m {
+    width: 100%; height: 30px; background: #334155; color: #fff;
+    border: none; border-radius: 4px; font-size: 14px; cursor: pointer;
+  }
+  .btn-save-k {
+    width: 100%; height: 32px; background: #9a5b32; color: #fff;
+    border: none; border-radius: 4px; font-size: 14px; cursor: pointer;
+  }
+  .btn-route {
+    width: 100%; height: 27px; background: #eef2f6; color: #334155;
+    border: 1px solid #cbd5e1; border-radius: 4px; font-size: 12.5px; cursor: pointer;
+  }
+</style>
+<script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js" crossorigin=""></script>
+</head>
+<body>
+
+<div id="filter-bar">
+  <span id="mode-pill">測定</span>
+  <select id="select-group" onchange="onGroupChange()">
+    <option value="ALL">すべて表示</option>
+  </select>
+  <span id="group-stat"></span>
+</div>
+
+<details id="map-legend" open>
+  <summary>凡例</summary>
+  <div id="legend-body" style="margin-top:3px; border-top:1px solid #e2e8f0; padding-top:2px;"></div>
+</details>
+
+<div id="map"></div>
+
+<input type="checkbox" id="pop-up">
+<div class="overlay">
+  <div class="window">
+    <label class="close" for="pop-up">×</label>
+
+    <div id="measure-form" style="display:none;">
+      <div id="pole-info-box-m">
+        <span id="m-info-type" class="badge">種別: -</span>
+        <span id="m-info-kyodo" class="badge">共同: -</span>
+        <span id="m-info-kitei" class="badge">規定: -</span>
+        <span id="m-info-prev" class="badge">前回: -</span>
+        <span id="m-info-group" class="badge">工区: -</span>
+      </div>
+      <table>
+        <tr>
+          <td style="width:36px;">番号</td>
+          <td><input type="text" id="m-POLNO" class="t1" readonly style="background:#f8fafc;"></td>
+          <td style="width:58px;"><input type="button" value="経路" class="btn-route" onclick="gmap('measure')"/></td>
+        </tr>
+        <tr>
+          <td>連絡</td>
+          <td colspan="2">
+            <select id="m-etc" class="t1">
+              <option value="0"></option>
+              <option value="1">設備・接地がありません</option>
+              <option value="3">単独接地（共同あり）</option>
+              <option value="4">単独接地２極（共同なし）</option>
+              <option value="5">単独接地２極（A種共同あり）</option>
+              <option value="6">単独接地２極（B種共同あり）</option>
+              <option value="7">単独接地２極（３３Kv配電線）</option>
+            </select>
+          </td>
+        </tr>
+        <tr>
+          <td>メモ</td>
+          <td colspan="2"><input id="m-biko" placeholder="メモ" class="t1"></td>
+        </tr>
+        <tr>
+          <td>地際</td>
+          <td colspan="2">
+            <form id="m-tutibox" style="margin:0;font-size:12.5px;">
+              <input type="radio" name="tuti" value="0" checked id="mt0"><label for="mt0"> 不要</label>
+              <input type="radio" name="tuti" value="1" id="mt1"><label for="mt1"> 舗装</label>
+              <input type="radio" name="tuti" value="2" id="mt2"><label for="mt2"> 敷石</label>
+            </form>
+          </td>
+        </tr>
+      </table>
+      <table style="margin-top:2px;">
+        <tr id="m-type-row" style="display:none;">
+          <td style="width:36px;"></td>
+          <td><input id="m-asyu" disabled class="t1" style="height:20px;font-size:11px;text-align:center;background:#f3f4f6;"></td>
+          <td><input id="m-bsyu" disabled class="t1" style="height:20px;font-size:11px;text-align:center;background:#f3f4f6;"></td>
+          <td style="width:62px;"></td>
+        </tr>
+        <tr>
+          <td style="width:36px;">測定</td>
+          <td><input type="number" step="1" inputmode="numeric" id="m-setti1" class="BT" placeholder="Ω"/></td>
+          <td><input type="number" step="1" inputmode="numeric" id="m-BSY" class="BT" placeholder="Ω" style="visibility:hidden;"/></td>
+          <td style="width:62px;"><input type="button" value="登録" class="btn-save-m" onclick="setMeasureValue()"/></td>
+        </tr>
+      </table>
+      <table class="mat-table">
+        <tr class="mat-head"><td>IV(m)</td><td>ﾎﾞﾙｺﾝ</td><td>蓄力2</td><td>蓄力3</td><td>ｽﾃﾊﾞﾝ</td></tr>
+        <tr>
+          <td><input type="number" id="m-IV" class="BT" placeholder="m"/></td>
+          <td><input type="number" id="m-BRK" class="BT" placeholder="個"/></td>
+          <td><input type="number" id="m-TIK2" class="BT" placeholder="個"/></td>
+          <td><input type="number" id="m-TIK3" class="BT" placeholder="個"/></td>
+          <td><input type="number" id="m-SUTE" class="BT" placeholder="本"/></td>
+        </tr>
+      </table>
+    </div>
+
+    <div id="kaishu-form" style="display:none;">
+      <div id="pole-info-box">
+        <span id="info-design" class="badge badge-design">設計: -</span>
+        <span id="info-group" class="badge badge-manage">管理: -</span>
+        <span id="info-type" class="badge badge-type">種別: -</span>
+        <span id="info-judge" class="badge badge-judge">-</span>
+      </div>
+      <div id="pole-tabs" style="display:none;"></div>
+      <div id="target-banner">
+        <div>
+          <div style="font-size:10.5px;color:#9a5b32;">目標値</div>
+          <div id="target-val-main" class="target-main">- Ω以下</div>
+        </div>
+        <div id="target-val-sub" class="target-sub">改修前: - Ω<br>現在共同: - Ω</div>
+      </div>
+      <div id="orig-note-bar"></div>
+      <table>
+        <tr>
+          <td style="width:36px;">電柱</td>
+          <td><input type="text" id="POLNO" class="t1" readonly style="background:#f8fafc;"></td>
+          <td style="width:62px;"><input type="button" value="経路" class="btn-route" onclick="gmap('kaishu')"/></td>
+        </tr>
+        <tr>
+          <td>状況</td>
+          <td colspan="2">
+            <div style="display:flex; gap:4px; align-items:center;">
+              <select id="workStatus" class="t1" onchange="onWorkStatusChange()" style="flex:1; min-width:0;">
+                <option value="done">施工完了（測定値あり）</option>
+                <option value="no_equip">設備なし・確認済 (999)</option>
+                <option value="hold">施工不可・保留</option>
+              </select>
+              <input type="date" id="repairedDate" class="t1" style="width:124px; flex-shrink:0; font-size:12px; padding:1px 3px;">
+            </div>
+          </td>
+        </tr>
+      </table>
+      <table style="margin-top:2px;">
+        <tr>
+          <td style="width:46px;color:#7c4726;">改修後</td>
+          <td><input type="number" step="1" inputmode="numeric" id="repairedVal" class="BT" placeholder="測定値(Ω)" oninput="updateLiveJudge()" style="height:32px;border:1.5px solid #9a5b32;"/></td>
+          <td style="width:66px;"><input type="button" value="登録" class="btn-save-k" onclick="setKaishuValue()"/></td>
+        </tr>
+      </table>
+      <div id="live-judge-box"></div>
+      <table class="mat-table" style="margin-top:3px;">
+        <tr class="mat-head">
+          <td colspan="2">工法</td>
+          <td>極数(工量)</td>
+          <td>本数</td>
+        </tr>
+        <tr>
+          <td colspan="2">
+            <select id="MAT_METHOD" class="t1" style="height:26px;font-size:12px;border:none;border-radius:0;">
+              <option value="銅棒9mm">銅棒9mm</option>
+              <option value="銅棒14mm">銅棒14mm</option>
+              <option value="スパイラル1.5m">スパイラル1.5m</option>
+              <option value="スパイラル5m">スパイラル5m</option>
+              <option value="深打">深打</option>
+              <option value="接地パイプ">接地パイプ</option>
+              <option value="その他">その他</option>
+            </select>
+          </td>
+          <td><input type="number" step="1" inputmode="numeric" id="MAT_POLES" class="BT" placeholder="極"/></td>
+          <td><input type="number" step="1" inputmode="numeric" id="MAT_ROD" class="BT" placeholder="本"/></td>
+        </tr>
+      </table>
+      <table class="mat-table">
+        <tr class="mat-head"><td>IV線</td><td>ﾎﾞﾙｺﾝ</td><td>蓄力2</td><td>ｱﾙﾐB1</td><td>ｽﾃﾊﾞﾝ</td></tr>
+        <tr>
+          <td><input type="number" step="1" inputmode="numeric" id="MAT_IV" class="BT" placeholder="m"/></td>
+          <td><input type="number" step="1" inputmode="numeric" id="MAT_BRK" class="BT" placeholder="個"/></td>
+          <td><input type="number" step="1" inputmode="numeric" id="MAT_TK2" class="BT" placeholder="個"/></td>
+          <td><input type="number" step="1" inputmode="numeric" id="MAT_ALMB1" class="BT" placeholder="個"/></td>
+          <td><input type="number" step="1" inputmode="numeric" id="MAT_SUTE" class="BT" placeholder="本"/></td>
+        </tr>
+        <tr class="mat-head"><td>樹脂バン900</td><td>樹脂バン1200</td><td>アースモール</td><td colspan="2"></td></tr>
+        <tr>
+          <td><input type="number" step="1" inputmode="numeric" id="MAT_J900" class="BT" placeholder="本"/></td>
+          <td><input type="number" step="1" inputmode="numeric" id="MAT_J1200" class="BT" placeholder="本"/></td>
+          <td><input type="number" step="1" inputmode="numeric" id="MAT_EM" class="BT" placeholder="本"/></td>
+          <td colspan="2" style="background:#f9fafb;"></td>
+        </tr>
+      </table>
+      <table style="margin-top:2px;">
+        <tr>
+          <td style="width:44px;">地際</td>
+          <td>
+            <select id="KAISHU_TUTI" class="t1">
+              <option value="不要">不要</option>
+              <option value="舗装">舗装</option>
+              <option value="敷石">敷石</option>
+            </select>
+          </td>
+        </tr>
+        <tr><td style="width:44px;">その他</td><td><input type="text" id="MAT_OTHER" class="t1" placeholder="その他材料"></td></tr>
+        <tr><td>メモ</td><td><input type="text" id="workMemo" class="t1" placeholder="作業メモ"></td></tr>
+      </table>
+    </div>
+
+    <input type="hidden" id="LAT"><input type="hidden" id="LNG">
+    <input type="hidden" id="GLAT"><input type="hidden" id="GLNG"><input type="hidden" id="noww">
+  </div>
+</div>
+
+<script>
+  var params = new URLSearchParams(window.location.search);
+  var mode = params.get("mode") || (localStorage.getItem("unified_setti_mode") || "measure");
+  if (mode !== "kaishu") mode = "measure";
+
+  var db = null;
+  var watch_id = 0, curMarker = null;
+  var currentRecord = null, currentPoleIdx = 0;
+
+  function formatPoleNo(pno) {
+    if (!pno) return "";
+    var s = String(pno).replace(/-/g, "").trim();
+    return s.length === 12 ? (s.slice(0, 6) + "-" + s.slice(6)) : pno;
+  }
+
+  function getDb() {
+    return new Promise(function(resolve, reject) {
+      if (db) { resolve(db); return; }
+      var req = (mode === "kaishu") ? window.indexedDB.open("kaishu_db", 1) : window.indexedDB.open("mydb", 2.0);
+      req.onupgradeneeded = function(e) {
+        var d = e.target.result;
+        if (mode === "kaishu") {
+          if (!d.objectStoreNames.contains("kaishu_store")) {
+            var s = d.createObjectStore("kaishu_store", { keyPath: "mykey" });
+            s.createIndex("designNoIndex", "designNo");
+            s.createIndex("manageNoIndex", "manageNo");
+          }
+        } else {
+          if (!d.objectStoreNames.contains("mystore")) {
+            var sm = d.createObjectStore("mystore", { keyPath: "mykey" });
+            sm.createIndex("myvalueIndex", "myvalue");
+            sm.createIndex("manageNoIndex", "manageNo");
+          }
+        }
+      };
+      req.onsuccess = function(e) { db = e.target.result; resolve(db); };
+      req.onerror = function(e) { reject(e); };
+    });
+  }
+
+  var gsiattr = "<a href='https://portal.cyberjapan.jp/help/termsofuse.html' target='_blank'>地理院タイル</a>";
+  var gsi = L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png', { attribution: gsiattr, maxZoom: 20, maxNativeZoom: 18 });
+  var gsip = L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg', { attribution: gsiattr, maxZoom: 20, maxNativeZoom: 18 });
+  var gsipale = L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', { attribution: gsiattr, maxZoom: 20, maxNativeZoom: 18 });
+  var osm = L.tileLayer('https://tile.mierune.co.jp/mierune_mono/{z}/{x}/{y}.png', { attribution: "Maptiles by MIERUNE, OpenStreetMap contributors", maxZoom: 20, maxNativeZoom: 18 });
+
+  var moji = L.featureGroup(), MI = L.featureGroup(), KAN = L.featureGroup();
+  var OMIT = L.featureGroup(), NGOVER = L.featureGroup();
+
+  var map = L.map('map', {
+    center: [43.06, 141.35], zoom: 15,
+    layers: (mode === "kaishu") ? [gsipale, MI, NGOVER, KAN] : [gsipale, MI, KAN]
+  });
+  var baseLayers = { "淡色地図": gsipale, "地理院地図": gsi, "航空写真": gsip, "OSM": osm };
+  var overlays = (mode === "kaishu")
+    ? { "未施工": MI, "目標未達": NGOVER, "施工完了": KAN, "電柱下4桁": moji }
+    : { "未完": MI, "完了": KAN, "省略": OMIT, "番号": moji };
+  L.control.layers(baseLayers, overlays).addTo(map);
+  L.control.scale({ imperial: false, maxWidth: 300 }).addTo(map);
+
+  var ActionControl = L.Control.extend({
+    options: { position: 'topleft' },
+    onAdd: function() {
+      var c = L.DomUtil.create('div', 'leaflet-bar'); c.style.backgroundColor = '#fff';
+      function addBtn(html, title, fn) {
+        var b = L.DomUtil.create('a', '', c);
+        b.href = '#'; b.title = title; b.innerHTML = html;
+        b.style.cssText = 'display:flex;align-items:center;justify-content:center;font-size:13px;text-decoration:none;width:32px;height:32px;';
+        L.DomEvent.on(b, 'click', L.DomEvent.stop).on(b, 'click', fn);
+      }
+      addBtn('📍', '現在地追従', function() { currentWatchReset(); currentWatch(); });
+      addBtn('<span style="color:' + (mode === "kaishu" ? '#991b1b' : '#c026d3') + ';">未</span>', '未完了へズーム', function() { currentWatchReset(); mikan(); });
+      addBtn('<span style="color:' + (mode === "kaishu" ? '#27593a' : '#534f4f') + ';">完</span>', '完了へズーム', function() { currentWatchReset(); kanryo(); });
+      addBtn('↩', 'メニューへ戻る', function() { window.location.href = './index.html'; });
+      return c;
+    }
+  });
+  map.addControl(new ActionControl());
+
+  function renderLegend() {
+    var body = document.getElementById("legend-body");
+    if (!body) return;
+    if (mode === "kaishu") {
+      body.innerHTML =
+        '<div class="lg-row"><span class="lg-dot" style="background:#e11d48;border:1.5px solid #fff;box-shadow:0 0 1px #000;"></span>未施工</div>' +
+        '<div class="lg-row"><span class="lg-dot" style="background:#facc15;border:2px solid #dc2626;"></span>目標未達</div>' +
+        '<div class="lg-row"><span class="lg-dot" style="background:#16a34a;border:1.5px solid #fff;box-shadow:0 0 1px #000;"></span>施工完了</div>';
+    } else {
+      body.innerHTML =
+        '<div class="lg-row"><span class="lg-dot" style="background:#fa04b0;border:1.5px solid #fff;box-shadow:0 0 1px #000;"></span>未完</div>' +
+        '<div class="lg-row"><span class="lg-dot" style="background:#534f4f;border:1.5px solid #fff;box-shadow:0 0 1px #000;"></span>完了</div>' +
+        '<div class="lg-row"><span class="lg-dot" style="background:#bbb;border:1px dashed #666;"></span>省略</div>';
+    }
+  }
+
+  function getTodayStr() {
+    var d = new Date(), pad = function(n) { return String(n).padStart(2, "0"); };
+    return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate());
+  }
+  function normalizeDateForInput(val) {
+    if (!val) return getTodayStr();
+    var m = String(val).trim().split(" ")[0].replace(/\//g, "-").match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    return m ? (m[1] + "-" + m[2].padStart(2,"0") + "-" + m[3].padStart(2,"0")) : getTodayStr();
+  }
+  function ck() { document.getElementById("pop-up").checked = true; }
+  function ck0() { document.getElementById("pop-up").checked = false; }
+  function ima() {
+    var D = new Date(), pad = function(n) { return String(n).padStart(2, "0"); };
+    document.getElementById("noww").value = D.getFullYear()+"/"+pad(D.getMonth()+1)+"/"+pad(D.getDate())+" "+pad(D.getHours())+":"+pad(D.getMinutes())+":"+pad(D.getSeconds());
+  }
+  function getSingleGPS() {
+    if (location.protocol === "file:") return;
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(function(pos) {
+      document.getElementById("GLAT").value = pos.coords.latitude;
+      document.getElementById("GLNG").value = pos.coords.longitude;
+    }, function() {}, { enableHighAccuracy: true, timeout: 5000, maximumAge: 30000 });
+  }
+  function currentWatch() {
+    if (!navigator.geolocation) { alert("位置情報に対応していません。"); return; }
+    var myIcon3 = L.divIcon({ className: "icon3" });
+    currentWatchReset();
+    watch_id = navigator.geolocation.watchPosition(function(pos) {
+      var lat = pos.coords.latitude, lng = pos.coords.longitude;
+      map.setView([lat, lng]);
+      if (curMarker) map.removeLayer(curMarker);
+      curMarker = L.marker([lat, lng], { icon: myIcon3 }).addTo(map);
+    }, function(err) { alert("位置情報を取得できませんでした: " + err.message); }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
+  }
+  function currentWatchReset() {
+    if (watch_id > 0) { navigator.geolocation.clearWatch(watch_id); watch_id = 0; }
+    if (curMarker) { map.removeLayer(curMarker); curMarker = null; }
+  }
+  function gmap(m) {
+    var lat = document.getElementById("LAT").value, lng = document.getElementById("LNG").value;
+    if (!lat || !lng) { alert("マーカーを選択してください。"); return; }
+    window.open(m === "kaishu" ? ("https://www.google.com/maps/dir/?api=1&destination=" + lat + "," + lng) : ("https://www.google.com/maps?q=" + lat + "," + lng));
+  }
+
+  function evalPoleStatus(p) {
+    if (!p) return "unworked";
+    if (p.workStatus === "no_equip" || Number(p.repairedVal) === 999) return "done";
+    var v = Number(p.repairedVal);
+    if (p.repairedVal !== "" && p.repairedVal !== null && p.repairedVal !== undefined && !isNaN(v) && v > 0) {
+      var tR = Number(p.targetR);
+      if (!isNaN(tR) && tR > 0 && v > tR) return "ng_over";
+      return "done";
+    }
+    return "unworked";
+  }
+  function evalRecordStatus(d) {
+    var poles = (d.poles && d.poles.length) ? d.poles : [d];
+    var statuses = poles.map(evalPoleStatus);
+    if (statuses.indexOf("ng_over") !== -1) return "ng_over";
+    if (statuses.indexOf("unworked") !== -1) return "unworked";
+    return "done";
+  }
+
+  async function buildGroupSelect() {
+    var database = await getDb();
+    var storeName = (mode === "kaishu") ? "kaishu_store" : "mystore";
+    var req = database.transaction([storeName], "readonly").objectStore(storeName).openCursor();
+    var designs = new Set(), manages = new Set();
+    return new Promise(function(resolve) {
+      req.onsuccess = function(e) {
+        var cursor = e.target.result;
+        if (!cursor) {
+          var sel = document.getElementById("select-group");
+          sel.innerHTML = '<option value="ALL">すべて表示</option>';
+          if (mode === "kaishu") {
+            Array.from(designs).sort().forEach(function(dn) {
+              var opt = document.createElement("option"); opt.value = "DESIGN::" + dn; opt.textContent = "設計No: " + dn; sel.appendChild(opt);
+            });
+            Array.from(manages).sort(function(a,b){ return Number(a)-Number(b); }).forEach(function(mn) {
+              var opt = document.createElement("option"); opt.value = "MANAGE::" + mn; opt.textContent = "管理No: " + mn; sel.appendChild(opt);
+            });
+          } else {
+            Array.from(manages).sort(function(a,b){ if(a==="省略")return 1; if(b==="省略")return -1; return Number(a)-Number(b); }).forEach(function(g) {
+              var opt = document.createElement("option"); opt.value = g; opt.textContent = (g==="省略") ? "省略" : "工区 " + g; sel.appendChild(opt);
+            });
+          }
+          resolve(); return;
+        }
+        if (cursor.value.designNo) designs.add(String(cursor.value.designNo).trim());
+        if (cursor.value.manageNo) manages.add(String(cursor.value.manageNo).trim());
+        cursor.continue();
+      };
+      req.onerror = function() { resolve(); };
+    });
+  }
+
+  function refreshStatCount() {
+    var el = document.getElementById("group-stat");
+    if (!el) return;
+    el.innerText = (mode === "kaishu")
+      ? "未:" + MI.getLayers().length + " 未達:" + NGOVER.getLayers().length + " 完:" + KAN.getLayers().length
+      : "未:" + MI.getLayers().length + " 完:" + KAN.getLayers().length + " 省:" + OMIT.getLayers().length;
+  }
+
+  async function MAKall() {
+    var database = await getDb();
+    var storeName = (mode === "kaishu") ? "kaishu_store" : "mystore";
+    var req = database.transaction([storeName], "readonly").objectStore(storeName).openCursor();
+    var target = document.getElementById("select-group").value;
+    [MI, KAN, OMIT, NGOVER, moji].forEach(function(g) { g.clearLayers(); });
+
+    return new Promise(function(resolve) {
+      req.onsuccess = function(e) {
+        var cursor = e.target.result;
+        if (!cursor) { refreshStatCount(); resolve(); return; }
+        var d = cursor.value;
+        if (mode === "kaishu") {
+          if (target.indexOf("DESIGN::") === 0 && String(d.designNo||"").trim() !== target.slice(8)) { cursor.continue(); return; }
+          if (target.indexOf("MANAGE::") === 0 && String(d.manageNo||"").trim() !== target.slice(8)) { cursor.continue(); return; }
+        } else {
+          if (target !== "ALL" && String(d.manageNo) !== target) { cursor.continue(); return; }
+        }
+        if (d.myLAT && d.myLNG) {
+          moji.addLayer(L.marker([d.myLAT, d.myLNG], { icon: L.divIcon({ html: d.mykey.slice(-4), className: "divicon2", iconSize: [0,0], iconAnchor: [0,26] }), customID: d.mykey }).on("click", markerClick));
+          addMarkerForRecord(d);
+        }
+        cursor.continue();
+      };
+      req.onerror = function() { resolve(); };
+    });
+  }
+
+  function addMarkerForRecord(d) {
+    if (!d.myLAT || !d.myLNG) return;
+    if (mode === "kaishu") {
+      var st = evalRecordStatus(d);
+      var opts = { customID: d.mykey, radius: 9, weight: 2, fillOpacity: 0.95 };
+      if (st === "done") { opts.color="#fff"; opts.fillColor="#16a34a"; KAN.addLayer(L.circleMarker([d.myLAT, d.myLNG], opts).on("click", markerClick)); }
+      else if (st === "ng_over") { opts.color="#dc2626"; opts.fillColor="#facc15"; opts.weight=3; opts.radius=10; NGOVER.addLayer(L.circleMarker([d.myLAT, d.myLNG], opts).on("click", markerClick)); }
+      else { opts.color="#fff"; opts.fillColor="#e11d48"; MI.addLayer(L.circleMarker([d.myLAT, d.myLNG], opts).on("click", markerClick)); }
+    } else {
+      var isDone = (Number(d.myvalue) > 0 || d.myetc === "1");
+      if (d.manageNo === "省略") OMIT.addLayer(L.circleMarker([d.myLAT, d.myLNG], { color:"#888", weight:1, fillColor:"#bbb", fillOpacity:0.6, radius:7, dashArray:"2,2", customID:d.mykey }).on("click", markerClick));
+      else if (isDone) KAN.addLayer(L.circleMarker([d.myLAT, d.myLNG], { color:"#fdfdfd", weight:1.5, fillColor:"#534f4f", fillOpacity:1, radius:9, customID:d.mykey }).on("click", markerClick));
+      else MI.addLayer(L.circleMarker([d.myLAT, d.myLNG], { color:"#fdfdfd", weight:1.5, fillColor:"#fa04b0", fillOpacity:1, radius:9, customID:d.mykey }).on("click", markerClick));
+    }
+  }
+
+  function markerClick(e) {
+    var pno = e.sourceTarget.options.customID;
+    document.getElementById("LAT").value = e.latlng.lat;
+    document.getElementById("LNG").value = e.latlng.lng;
+    ima();
+    getSingleGPS();
+    if (mode === "kaishu") openKaishuModal(pno);
+    else openMeasureModal(pno);
+  }
+
+  function applyKyodoBadgeStyle(el, data) {
+    var count = Number(data.kyodoCount);
+    if (!count || isNaN(count)) {
+      var tStr = String(data.tan || "").trim();
+      if (tStr === "1" || tStr === "単" || tStr === "単独") count = 1;
+      else { el.innerText = "共同: -"; el.style.backgroundColor = "#334155"; el.style.color = "#fff"; return; }
+    }
+    el.innerText = (count === 1) ? "単独(1極)" : ("共同: " + count + "極");
+    if (count >= 10) { el.style.backgroundColor = "#1d4ed8"; el.style.color = "#fff"; }
+    else if (count >= 5) { el.style.backgroundColor = "#15803d"; el.style.color = "#fff"; }
+    else if (count >= 2) { el.style.backgroundColor = "#facc15"; el.style.color = "#1e293b"; }
+    else { el.style.backgroundColor = "#b91c1c"; el.style.color = "#fff"; }
+  }
+  function Bsyu() {
+    var etc = document.getElementById("m-etc").value, st = document.getElementById("m-setti1").value;
+    var bsy = document.getElementById("m-BSY"), asyu = document.getElementById("m-asyu"), bsyu = document.getElementById("m-bsyu"), row = document.getElementById("m-type-row");
+    if (etc === "7") { row.style.display = "table-row"; bsy.style.visibility = "visible"; asyu.value = "D種"; bsyu.value = "A種"; }
+    else if (Number(etc) >= 4) { row.style.display = "table-row"; bsy.style.visibility = "visible"; asyu.value = "A種"; bsyu.value = "B種"; }
+    else { row.style.display = "none"; bsy.style.visibility = "hidden"; }
+    if (etc === "1" && st !== "999") document.getElementById("m-setti1").value = "999";
+    if (etc !== "1" && st === "999") document.getElementById("m-setti1").value = "";
+  }
+  async function openMeasureModal(pno) {
+    document.getElementById("m-POLNO").value = formatPoleNo(pno);
+    document.getElementById("m-setti1").value = "";
+    var database = await getDb();
+    database.transaction(["mystore"], "readonly").objectStore("mystore").get(pno).onsuccess = function(e) {
+      var data = e.target.result; if (!data) return;
+      document.getElementById("m-info-type").innerText = "種別: " + (data.type || "-");
+      applyKyodoBadgeStyle(document.getElementById("m-info-kyodo"), data);
+      document.getElementById("m-info-kitei").innerText = "規定: " + (data.kitei ? data.kitei + "Ω" : "-");
+      document.getElementById("m-info-prev").innerText = "前回: " + (data.prevSoku ? data.prevSoku + "Ω" : "-");
+      document.getElementById("m-info-group").innerText = "工区: " + (data.manageNo || "-");
+      document.getElementById("m-setti1").value = (Number(data.myvalue) > 0) ? Math.round(Number(data.myvalue)) : "";
+      document.getElementById("m-biko").value = data.mybiko || "";
+      document.getElementById("m-etc").value = data.myetc || "0";
+      document.getElementById("m-BSY").value = (Number(data.myBSY) > 0) ? Math.round(Number(data.myBSY)) : "";
+      var radios = document.getElementById("m-tutibox").tuti;
+      for (var i = 0; i < radios.length; i++) radios[i].checked = (radios[i].value === String(data.mytuti));
+      document.getElementById("m-IV").value = data.myIV || "";
+      document.getElementById("m-BRK").value = data.myBRK || "";
+      document.getElementById("m-TIK2").value = data.myTIK2 || "";
+      document.getElementById("m-TIK3").value = data.myTIK3 || "";
+      document.getElementById("m-SUTE").value = data.mySUTE || "";
+      Bsyu(); ck();
+      setTimeout(function() { document.getElementById("m-setti1").focus(); }, 180);
+    };
+  }
+  async function setMeasureValue() {
+    var key = document.getElementById("m-POLNO").value.replace(/-/g, "");
+    var valStr = document.getElementById("m-setti1").value.trim();
+    var val = valStr === "" ? 0 : Math.round(Number(valStr));
+    var etc = document.getElementById("m-etc").value;
+    var bsyStr = document.getElementById("m-BSY").value.trim();
+    var bsy = bsyStr === "" ? 0 : Math.round(Number(bsyStr));
+    if (valStr === "" && etc !== "1") { alert("接地抵抗を整数で入力してください"); document.getElementById("m-setti1").focus(); return; }
+    if (Number(etc) >= 4 && bsy === 0 && etc !== "1") { alert("単独接地の時は、A種とB種が必須入力です。"); document.getElementById("m-BSY").focus(); return; }
+    var database = await getDb();
+    var tx = database.transaction(["mystore"], "readwrite");
+    var store = tx.objectStore("mystore");
+    store.get(key).onsuccess = function(e) {
+      var rec = e.target.result || { mykey: key };
+      rec.myvalue = val; rec.myBSY = bsy; rec.myLAT = Number(document.getElementById("LAT").value); rec.myLNG = Number(document.getElementById("LNG").value);
+      rec.myGLAT = Number(document.getElementById("GLAT").value) || 0; rec.myGLNG = Number(document.getElementById("GLNG").value) || 0;
+      rec.mynow = document.getElementById("noww").value; rec.myetc = etc;
+      rec.mytuti = document.getElementById("m-tutibox").tuti.value; rec.mybiko = document.getElementById("m-biko").value;
+      rec.myIV = document.getElementById("m-IV").value; rec.myBRK = document.getElementById("m-BRK").value;
+      rec.myTIK2 = document.getElementById("m-TIK2").value; rec.myTIK3 = document.getElementById("m-TIK3").value; rec.mySUTE = document.getElementById("m-SUTE").value;
+      store.put(rec);
+      tx.oncomplete = function() {
+        [MI, KAN, OMIT].forEach(function(g) { g.eachLayer(function(l) { if (l.options.customID === key) g.removeLayer(l); }); });
+        addMarkerForRecord(rec); refreshStatCount(); ck0();
+      };
+    };
+  }
+
+  async function openKaishuModal(pno) {
+    var database = await getDb();
+    database.transaction(["kaishu_store"], "readonly").objectStore("kaishu_store").get(pno).onsuccess = function(e) {
+      var data = e.target.result; if (!data) return;
+      currentRecord = JSON.parse(JSON.stringify(data));
+      if (!currentRecord.poles || !currentRecord.poles.length) currentRecord.poles = [{ type:"A", workStatus:"unworked" }];
+      currentPoleIdx = 0;
+      for (var i = 0; i < currentRecord.poles.length; i++) {
+        var st = evalPoleStatus(currentRecord.poles[i]);
+        if (st === "unworked" || st === "ng_over") { currentPoleIdx = i; break; }
+      }
+      document.getElementById("POLNO").value = formatPoleNo(pno);
+      document.getElementById("info-design").innerText = "設計: " + (currentRecord.designNo || "未設定");
+      document.getElementById("info-group").innerText = "管理: " + (currentRecord.manageNo || "-");
+      var noteBar = document.getElementById("orig-note-bar"), notes = [];
+      if (currentRecord.tuti && String(currentRecord.tuti) !== "0") notes.push("地際: " + (String(currentRecord.tuti)==="1"?"舗装":(String(currentRecord.tuti)==="2"?"敷石":currentRecord.tuti)));
+      if (currentRecord.origMemo) notes.push("測定時メモ: " + currentRecord.origMemo);
+      noteBar.innerText = notes.length ? notes.join(" / ") : ""; noteBar.style.display = notes.length ? "block" : "none";
+      var mat = currentRecord.materials || {};
+      var lastMethod = "銅棒9mm";
+      try { lastMethod = localStorage.getItem("last_kaishu_method") || "銅棒9mm"; } catch (e) {}
+      document.getElementById("MAT_METHOD").value = mat.method || lastMethod;
+      document.getElementById("MAT_POLES").value = mat.poles || "";
+      document.getElementById("MAT_ROD").value = mat.rod || "";
+      document.getElementById("MAT_IV").value = mat.iv || "";
+      document.getElementById("MAT_BRK").value = mat.brk || "";
+      document.getElementById("MAT_TK2").value = mat.tk2 || "";
+      document.getElementById("MAT_ALMB1").value = mat.almB1 || "";
+      document.getElementById("MAT_SUTE").value = mat.sute || "";
+      document.getElementById("MAT_J900").value = mat.jushi900 || "";
+      document.getElementById("MAT_J1200").value = mat.jushi1200 || "";
+      document.getElementById("MAT_EM").value = mat.earthmall || "";
+      document.getElementById("MAT_OTHER").value = mat.other || "";
+      var tRaw = String(currentRecord.tuti || "").trim();
+      var tVal = (tRaw === "1" || tRaw === "舗装") ? "舗装" : ((tRaw === "2" || tRaw === "敷石") ? "敷石" : "不要");
+      document.getElementById("KAISHU_TUTI").value = tVal;
+      renderPoleTabs(); loadPoleToForm(currentPoleIdx); ck();
+      setTimeout(function() { var el = document.getElementById("repairedVal"); if (el && !el.disabled) el.focus(); }, 180);
+    };
+  }
+  function renderPoleTabs() {
+    var tabsEl = document.getElementById("pole-tabs");
+    if (!currentRecord || currentRecord.poles.length <= 1) { tabsEl.style.display = "none"; return; }
+    tabsEl.style.display = "flex"; tabsEl.innerHTML = "";
+    currentRecord.poles.forEach(function(p, idx) {
+      var btn = document.createElement("button"); btn.type = "button";
+      btn.className = "pole-tab-btn" + (idx === currentPoleIdx ? " active" : "");
+      var st = evalPoleStatus(p), mark = st==="done"?"[済]":(st==="ng_over"?"[未達]":"[未]");
+      btn.textContent = mark + " " + (p.type||"-") + "種 (" + (p.targetR?"目標"+p.targetR+"Ω":"確認") + ")";
+      btn.onclick = function() { saveCurrentPoleFormToMemory(); currentPoleIdx = idx; renderPoleTabs(); loadPoleToForm(idx); };
+      tabsEl.appendChild(btn);
+    });
+  }
+  function saveCurrentPoleFormToMemory() {
+    var p = currentRecord.poles[currentPoleIdx];
+    var raw = document.getElementById("repairedVal").value.trim();
+    p.repairedVal = (raw === "" || isNaN(Number(raw))) ? "" : String(Math.round(Number(raw)));
+    p.repairedDate = (document.getElementById("repairedDate").value || getTodayStr()).replace(/-/g, "/");
+    p.workStatus = document.getElementById("workStatus").value;
+    p.workMemo = document.getElementById("workMemo").value.trim();
+  }
+  function loadPoleToForm(idx) {
+    var p = currentRecord.poles[idx];
+    document.getElementById("info-type").innerText = "種別: " + (p.type||"-") + (p.tan?" ("+p.tan+")":"");
+    document.getElementById("info-judge").innerText = p.judgeKind || p.simKind || "-";
+    var tNum = Number(p.targetR);
+    document.getElementById("target-val-main").innerText = (!isNaN(tNum)&&tNum>0) ? (tNum+" Ω 以下") : ((p.simKind&&p.simKind.indexOf("特例")!==-1)?"現地確認（特例未達）":(p.kitei?p.kitei+" Ω 以下":"規定値以下"));
+    document.getElementById("target-val-sub").innerHTML = (p.recR?"推奨: "+p.recR+"Ω / ":"") + "改修前: "+(p.prevVal||"-")+"Ω<br>現在共同: "+(p.currKei||"-")+"Ω";
+    document.getElementById("workStatus").value = (p.workStatus && p.workStatus !== "unworked") ? p.workStatus : "done";
+    document.getElementById("repairedVal").value = (p.repairedVal!==undefined && p.repairedVal!==null && p.repairedVal!=="") ? Math.round(Number(p.repairedVal)) : "";
+    document.getElementById("repairedDate").value = normalizeDateForInput(p.repairedDate);
+    document.getElementById("workMemo").value = p.workMemo || "";
+    onWorkStatusChange(true); updateLiveJudge();
+  }
+  function onWorkStatusChange(skip) {
+    var st = document.getElementById("workStatus").value, valEl = document.getElementById("repairedVal");
+    if (st === "no_equip") { valEl.value = "999"; valEl.disabled = true; }
+    else { valEl.disabled = false; if (!skip && valEl.value === "999") valEl.value = ""; }
+    updateLiveJudge();
+  }
+  function updateLiveJudge() {
+    var box = document.getElementById("live-judge-box"), p = currentRecord.poles[currentPoleIdx];
+    var st = document.getElementById("workStatus").value, valStr = document.getElementById("repairedVal").value.trim();
+    if (st === "no_equip") { box.className = "judge-info"; box.innerText = "設備なし・確認済 (999) として記録"; box.style.display = "block"; return; }
+    if (st === "hold") { box.className = "judge-info"; box.innerText = "施工不可・保留として記録"; box.style.display = "block"; return; }
+    if (valStr === "") { box.style.display = "none"; return; }
+    var v = Math.round(Number(valStr)), tR = Number(p.targetR) || Number(p.kitei);
+    if (!isNaN(v) && v > 0 && !isNaN(tR) && tR > 0) {
+      box.className = (v <= tR) ? "judge-ok" : "judge-ng";
+      box.innerText = (v <= tR) ? ("目標クリア ("+v+"Ω ≦ 目標 "+tR+"Ω)") : ("目標未達：あと "+(v-tR).toFixed(1)+"Ω");
+      box.style.display = "block";
+    } else box.style.display = "none";
+  }
+  async function setKaishuValue() {
+    if (!currentRecord) return;
+    var st = document.getElementById("workStatus").value, valStr = document.getElementById("repairedVal").value.trim();
+    var vInt = valStr === "" ? NaN : Math.round(Number(valStr));
+    if (st === "done" && (valStr === "" || isNaN(vInt) || vInt <= 0)) { alert("改修後の測定値（Ω・整数）を入力してください。"); return; }
+    var p = currentRecord.poles[currentPoleIdx], tR = Number(p.targetR) || Number(p.kitei);
+    if (st === "done" && !isNaN(tR) && tR > 0 && vInt > tR && !confirm("目標値 ("+tR+"Ω以下) を超えています。「目標未達」として記録しますか？")) return;
+    saveCurrentPoleFormToMemory();
+    currentRecord.workGLAT = Number(document.getElementById("GLAT").value) || currentRecord.workGLAT || 0;
+    currentRecord.workGLNG = Number(document.getElementById("GLNG").value) || currentRecord.workGLNG || 0;
+    currentRecord.tuti = document.getElementById("KAISHU_TUTI").value;
+    currentRecord.materials = {
+      method:document.getElementById("MAT_METHOD").value,
+      poles:document.getElementById("MAT_POLES").value.trim(),
+      rod:document.getElementById("MAT_ROD").value.trim(),
+      iv:document.getElementById("MAT_IV").value.trim(),
+      brk:document.getElementById("MAT_BRK").value.trim(),
+      tk2:document.getElementById("MAT_TK2").value.trim(),
+      almB1:document.getElementById("MAT_ALMB1").value.trim(),
+      sute:document.getElementById("MAT_SUTE").value.trim(),
+      jushi900:document.getElementById("MAT_J900").value.trim(),
+      jushi1200:document.getElementById("MAT_J1200").value.trim(),
+      earthmall:document.getElementById("MAT_EM").value.trim(),
+      other:document.getElementById("MAT_OTHER").value.trim()
+    };
+    try { localStorage.setItem("last_kaishu_method", currentRecord.materials.method); } catch (e) {}
+    var database = await getDb();
+    var tx = database.transaction(["kaishu_store"], "readwrite");
+    tx.objectStore("kaishu_store").put(currentRecord);
+    tx.oncomplete = function() {
+      [MI, NGOVER, KAN].forEach(function(g) { g.eachLayer(function(l) { if (l.options.customID === currentRecord.mykey) g.removeLayer(l); }); });
+      addMarkerForRecord(currentRecord); refreshStatCount();
+      var next = currentRecord.poles.findIndex(function(pl, idx) { return idx !== currentPoleIdx && evalPoleStatus(pl) === "unworked"; });
+      if (next !== -1) { currentPoleIdx = next; renderPoleTabs(); loadPoleToForm(next); } else ck0();
+    };
+  }
+
+  function onGroupChange() {
+    MAKall().then(function() {
+      var b = [];
+      [MI, NGOVER, KAN].forEach(function(g) { if (g.getLayers().length > 0) b.push(g.getBounds()); });
+      if (b.length > 0) { var bounds = b[0]; for (var i = 1; i < b.length; i++) bounds.extend(b[i]); map.fitBounds(bounds, { padding: [30,30] }); }
+    });
+  }
+  async function mikan() {
+    await MAKall();
+    var grp = L.featureGroup(); MI.eachLayer(function(l){grp.addLayer(l);}); NGOVER.eachLayer(function(l){grp.addLayer(l);});
+    if (grp.getLayers().length > 0) map.fitBounds(grp.getBounds(), { padding: [30,30] });
+  }
+  async function kanryo() {
+    await MAKall();
+    if (KAN.getLayers().length > 0) map.fitBounds(KAN.getBounds(), { padding: [30,30] });
+  }
+
+  window.addEventListener("load", async function() {
+    var pill = document.getElementById("mode-pill");
+    if (mode === "kaishu") {
+      pill.textContent = "改修"; pill.className = "kaishu";
+      document.getElementById("kaishu-form").style.display = "block";
+    } else {
+      pill.textContent = "測定";
+      document.getElementById("measure-form").style.display = "block";
+      document.getElementById("m-etc").addEventListener("change", Bsyu);
+      document.getElementById("m-etc").addEventListener("input", Bsyu);
+    }
+    renderLegend();
+    await getDb();
+    await buildGroupSelect();
+    await MAKall();
+    if (MI.getLayers().length > 0) map.fitBounds(MI.getBounds(), { padding: [30,30] });
+    else if (NGOVER.getLayers().length > 0) map.fitBounds(NGOVER.getBounds(), { padding: [30,30] });
+    else if (KAN.getLayers().length > 0) map.fitBounds(KAN.getBounds(), { padding: [30,30] });
+  });
+</script>
+</body>
+</html>

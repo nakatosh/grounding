@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8"/>
+  <title>接地測定・改修 統合アプリ</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <style>
+    :root {
+      --primary: #334155;
+      --primary-hover: #1e293b;
+      --primary-soft: #eef2f6;
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --border: #d6dbe0;
+      --text: #1f2937;
+      --text-muted: #64748b;
+      --danger: #991b1b;
+      --danger-border: #e5c3c3;
+      --danger-bg: #fcf6f6;
+      --warn-bg: #fbf8f1;
+      --warn-border: #e2d1a8;
+      --warn-text: #7c5812;
+      --ok-bg: #f2f7f4;
+      --ok-border: #c5dccd;
+      --ok-text: #27593a;
+    }
+
+    body.mode-kaishu {
+      --primary: #9a5b32;
+      --primary-hover: #7c4726;
+      --primary-soft: #f7f1ec;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      font-family: "Meiryo", "メイリオ", sans-serif !important;
+      font-weight: 400 !important;
+    }
+
+    html, body {
+      padding: 0;
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.5;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .app-header {
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 12px 12px;
+      text-align: center;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    }
+    .app-header h3 {
+      margin: 0;
+      font-size: 17px;
+      letter-spacing: 0.03em;
+    }
+    .app-header .sub {
+      font-size: 11.5px;
+      opacity: 0.88;
+      margin-top: 2px;
+    }
+
+    .mode-tabs {
+      display: flex;
+      max-width: 460px;
+      margin: 12px auto 0;
+      padding: 3px;
+      background: #e5e8ec;
+      border-radius: 9px;
+      gap: 3px;
+      width: calc(100% - 28px);
+    }
+    .mode-tab {
+      flex: 1;
+      padding: 10px 6px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 14px;
+      cursor: pointer;
+      text-align: center;
+    }
+    .mode-tab.active-measure,
+    .mode-tab.active-kaishu {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    .menu-wrap {
+      max-width: 460px;
+      margin: 12px auto;
+      padding: 0 14px 36px;
+      text-align: center;
+    }
+
+    #backup-alert-box {
+      display: none;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      text-align: left;
+    }
+    #backup-alert-box.ok {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+    }
+    .backup-msg {
+      font-size: 12.5px;
+      color: var(--warn-text);
+      margin-bottom: 8px;
+      line-height: 1.45;
+    }
+    #backup-alert-box.ok .backup-msg {
+      color: var(--ok-text);
+      margin-bottom: 0;
+    }
+    .backup-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .backup-actions button {
+      flex: 1;
+      padding: 9px 6px;
+      border: 1px solid var(--warn-border);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--warn-text);
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .BT, .file-btn {
+      display: block;
+      width: 100%;
+      padding: 13px 12px;
+      margin-bottom: 9px;
+      border-radius: 8px;
+      cursor: pointer;
+      text-align: center;
+      color: var(--text);
+      background: var(--surface);
+      font-size: 15px;
+      border: 1px solid var(--border);
+      user-select: none;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    }
+    .BT:active, .file-btn:active {
+      background: var(--primary-soft);
+    }
+    .file-btn input { display: none; }
+
+    .btn-map {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+      font-size: 16px;
+      padding: 14px 12px;
+      margin-bottom: 12px;
+    }
+    .btn-map:active {
+      background: var(--primary-hover);
+      color: #fff;
+    }
+
+    .btn-danger {
+      background: var(--surface);
+      border-color: var(--danger-border);
+      color: var(--danger);
+      margin-top: 4px;
+    }
+    .btn-danger:active { background: var(--danger-bg); }
+
+    .btn-danger-solid {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #fff;
+    }
+    .btn-cancel {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--text-muted);
+    }
+
+    .card-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 12px;
+      text-align: left;
+    }
+    .card-box label.sec-title {
+      display: block;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+    .card-box select {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 15px;
+      background: #f9fafb;
+      color: var(--text);
+      margin-bottom: 10px;
+    }
+    .card-box .BT {
+      margin-bottom: 8px;
+      background: #f9fafb;
+    }
+    .card-box .BT:last-child { margin-bottom: 0; }
+
+    #delete-panel {
+      display: none;
+      margin: 10px 0;
+      padding: 12px;
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      border-radius: 8px;
+      text-align: left;
+    }
+    #delete-panel h4 {
+      color: var(--danger);
+      margin: 0 0 6px 0;
+      font-size: 14.5px;
+      text-align: center;
+    }
+    #delete-panel p {
+      font-size: 12.5px;
+      color: #4b5563;
+      line-height: 1.55;
+      margin: 0 0 10px 0;
+    }
+    .delete-agree-box {
+      background: var(--surface);
+      padding: 9px 10px;
+      border: 1px solid var(--danger-border);
+      border-radius: 6px;
+      margin-bottom: 10px;
+    }
+    .delete-agree-box label {
+      font-size: 13px;
+      color: var(--danger);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .persist-status {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      text-align: center;
+      margin-top: 10px;
+    }
+    .result-area {
+      text-align: left;
+      margin-top: 12px;
+    }
+    .result-area h4 {
+      margin: 0 0 6px 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    hr.divider {
+      margin: 16px 0 12px;
+      border: 0;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      navigator.serviceWorker.register("serviceworker.js").catch(function() {});
+    }
+  </script>
+</head>
+<body>
+  <div class="app-header">
+    <h3 id="app-title">接地測定メニュー</h3>
+    <div class="sub" id="app-sub">測定モード / 独立DB: mydb</div>
+  </div>
+
+  <div class="mode-tabs">
+    <button type="button" id="tab-measure" class="mode-tab active-measure" onclick="switchMode('measure')">
+      通常測定モード
+    </button>
+    <button type="button" id="tab-kaishu" class="mode-tab" onclick="switchMode('kaishu')">
+      単独改修モード
+    </button>
+  </div>
+
+  <div class="menu-wrap">
+    <button type="button" class="BT btn-map" id="btn-open-map" onclick="openMap()">マップを開く</button>
+
+    <label for="file" class="file-btn" id="btn-import-label">測定CSV読込<input type="file" id="file" accept=".csv" /></label>
+
+    <button type="button" class="BT" onclick="getCount()">件数・進捗確認</button>
+
+    <div class="card-box">
+      <div id="backup-alert-box" style="margin-bottom:10px; padding:8px 10px;">
+        <div class="backup-msg" id="backup-msg" style="margin-bottom:0;"></div>
+      </div>
+      <label class="sec-title" for="export-design-select" id="export-label">完了データの出力・共有（バックアップ）:</label>
+      <select id="export-design-select" style="display:none;">
+        <option value="ALL">すべて出力（完了分のみ）</option>
+      </select>
+      <button type="button" class="BT" onclick="shareCSV()">完了分を他端末へ送信</button>
+      <button type="button" class="BT" onclick="dCSV()">完了分をCSV保存</button>
+    </div>
+
+    <button type="button" class="BT btn-danger" onclick="toggleDeletePanel()">データ削除</button>
+
+    <div id="delete-panel">
+      <h4 id="delete-title">危険：全データ削除</h4>
+      <p>
+        ・削除した端末内データは復元できません。<br>
+        ・削除実行時に直前データのバックアップCSV（全件）が自動保存されます。
+      </p>
+
+      <div class="delete-agree-box">
+        <label>
+          <input type="checkbox" id="delete-agree-check" style="width:18px; height:18px;">
+          データ削除とバックアップ実行に同意します
+        </label>
+      </div>
+
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="BT btn-danger-solid" style="flex:1; margin-bottom:0;" onclick="executeBackupAndDelete()">保存して全削除</button>
+        <button type="button" class="BT btn-cancel" style="width:80px; margin-bottom:0;" onclick="toggleDeletePanel(false)">戻る</button>
+      </div>
+    </div>
+
+    <hr class="divider"/>
+
+    <div class="result-area">
+      <h4>処理結果・進捗サマリー</h4>
+      <div id="result" style="margin-top:6px;"></div>
+    </div>
+
+    <div class="persist-status" id="persist-status">データ保護状態を確認中...</div>
+  </div>
+
+  <script>
+    var currentMode = "measure";
+    var dbMeasure = null;
+    var dbKaishu = null;
+
+    async function requestStoragePersistence() {
+      var el = document.getElementById("persist-status");
+      if (navigator.storage && navigator.storage.persist) {
+        try {
+          var isPersisted = await navigator.storage.persisted();
+          if (!isPersisted) isPersisted = await navigator.storage.persist();
+          el.textContent = isPersisted
+            ? "端末データ保護: 有効（自動消去ブロック済）"
+            : "端末データ保護: 通常（毎日のバックアップを推奨）";
+        } catch (e) {
+          el.textContent = "毎日のバックアップを推奨します";
+        }
+      } else {
+        el.textContent = "毎日のバックアップを推奨します";
+      }
+    }
+
+    function switchMode(mode) {
+      currentMode = (mode === "kaishu") ? "kaishu" : "measure";
+      try { localStorage.setItem("unified_setti_mode", currentMode); } catch (e) {}
+
+      var tabM = document.getElementById("tab-measure");
+      var tabK = document.getElementById("tab-kaishu");
+      var title = document.getElementById("app-title");
+      var sub = document.getElementById("app-sub");
+      var importLbl = document.getElementById("btn-import-label");
+      var exportSel = document.getElementById("export-design-select");
+      var exportLbl = document.getElementById("export-label");
+      var delTitle = document.getElementById("delete-title");
+
+      toggleDeletePanel(false);
+      document.getElementById("result").innerHTML = "";
+
+      if (currentMode === "kaishu") {
+        document.body.classList.add("mode-kaishu");
+        tabM.className = "mode-tab";
+        tabK.className = "mode-tab active-kaishu";
+        title.textContent = "接地改修メニュー";
+        sub.textContent = "改修モード / 独立DB: kaishu_db";
+        importLbl.firstChild.nodeValue = "改修CSV読込";
+        exportLbl.textContent = "完了データの出力・共有（設計No選択）:";
+        exportSel.style.display = "block";
+        delTitle.textContent = "危険：単独改修データ全削除";
+        refreshDesignSelect();
+      } else {
+        document.body.classList.remove("mode-kaishu");
+        tabM.className = "mode-tab active-measure";
+        tabK.className = "mode-tab";
+        title.textContent = "接地測定メニュー";
+        sub.textContent = "測定モード / 独立DB: mydb";
+        importLbl.firstChild.nodeValue = "測定CSV読込";
+        exportLbl.textContent = "完了データの出力・共有（バックアップ）:";
+        exportSel.style.display = "none";
+        delTitle.textContent = "危険：通常測定データ全削除";
+      }
+      checkDailyBackupStatus();
+    }
+
+    function openMap() {
+      location.href = "./tizu.html?mode=" + currentMode;
+    }
+
+    function getDbMeasure() {
+      return new Promise(function(resolve, reject) {
+        if (dbMeasure) { resolve(dbMeasure); return; }
+        var req = window.indexedDB.open("mydb", 2.0);
+        req.onupgradeneeded = function(e) {
+          var d = e.target.result;
+          if (!d.objectStoreNames.contains("mystore")) {
+            var s = d.createObjectStore("mystore", { keyPath: "mykey" });
+            s.createIndex("myvalueIndex", "myvalue");
+            s.createIndex("manageNoIndex", "manageNo");
+          }
+        };
+        req.onsuccess = function(e) { dbMeasure = e.target.result; resolve(dbMeasure); };
+        req.onerror = function(e) { reject(e); };
+      });
+    }
+
+    function getDbKaishu() {
+      return new Promise(function(resolve, reject) {
+        if (dbKaishu) { resolve(dbKaishu); return; }
+        var req = window.indexedDB.open("kaishu_db", 1);
+        req.onupgradeneeded = function(e) {
+          var d = e.target.result;
+          if (!d.objectStoreNames.contains("kaishu_store")) {
+            var s = d.createObjectStore("kaishu_store", { keyPath: "mykey" });
+            s.createIndex("designNoIndex", "designNo");
+            s.createIndex("manageNoIndex", "manageNo");
+          }
+        };
+        req.onsuccess = function(e) { dbKaishu = e.target.result; resolve(dbKaishu); };
+        req.onerror = function(e) { reject(e); };
+      });
+    }
+
+    function getAllRecords(mode) {
+      var m = mode || currentMode;
+      return new Promise(async function(resolve) {
+        try {
+          var database = (m === "kaishu") ? await getDbKaishu() : await getDbMeasure();
+          var storeName = (m === "kaishu") ? "kaishu_store" : "mystore";
+          var list = [];
+          var tx = database.transaction([storeName], "readonly");
+          var req = tx.objectStore(storeName).openCursor();
+          req.onsuccess = function(e) {
+            var cursor = e.target.result;
+            if (!cursor) { resolve(list); return; }
+            list.push(cursor.value);
+            cursor.continue();
+          };
+          req.onerror = function() { resolve(list); };
+        } catch (err) {
+          resolve([]);
+        }
+      });
+    }
+
+    function evalPoleStatus(p) {
+      if (!p) return "unworked";
+      if (p.workStatus === "no_equip" || Number(p.repairedVal) === 999) return "done";
+      var v = Number(p.repairedVal);
+      if (p.repairedVal !== "" && p.repairedVal !== null && p.repairedVal !== undefined && !isNaN(v) && v > 0) {
+        var tR = Number(p.targetR);
+        if (!isNaN(tR) && tR > 0 && v > tR) return "ng_over";
+        return "done";
+      }
+      return "unworked";
+    }
+
+    function isMeasureCompleted(d) {
+      return Number(d.myvalue) > 0 || d.myetc === "1";
+    }
+
+    function isKaishuPoleCompleted(p) {
+      var st = evalPoleStatus(p);
+      return (st === "done" || st === "ng_over" || p.workStatus === "hold" || p.workStatus === "no_equip");
+    }
+
+    function getCompletedCountFromList(list, mode) {
+      var cnt = 0;
+      if (mode === "kaishu") {
+        list.forEach(function(d) {
+          var poles = (d.poles && d.poles.length) ? d.poles : [d];
+          poles.forEach(function(p) {
+            if (isKaishuPoleCompleted(p)) cnt++;
+          });
+        });
+      } else {
+        list.forEach(function(d) {
+          if (isMeasureCompleted(d)) cnt++;
+        });
+      }
+      return cnt;
+    }
+
+    function getTodayStr() {
+      var d = new Date();
+      var pad = function(n) { return String(n).padStart(2, "0"); };
+      return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+    }
+
+    function getBackupMetaKey(mode) {
+      return "unified_backup_meta_" + (mode || currentMode);
+    }
+
+    async function recordBackupCompleted(mode) {
+      var m = mode || currentMode;
+      var list = await getAllRecords(m);
+      var completed = getCompletedCountFromList(list, m);
+      var now = new Date();
+      var pad = function(n) { return String(n).padStart(2, "0"); };
+      var meta = {
+        date: getTodayStr(),
+        timeStr: (now.getMonth() + 1) + "/" + now.getDate() + " " + pad(now.getHours()) + ":" + pad(now.getMinutes()),
+        completedCount: completed
+      };
+      try { localStorage.setItem(getBackupMetaKey(m), JSON.stringify(meta)); } catch (e) {}
+      checkDailyBackupStatus();
+    }
+
+    async function checkDailyBackupStatus() {
+      var box = document.getElementById("backup-alert-box");
+      var msgEl = document.getElementById("backup-msg");
+      if (!box || !msgEl) return;
+
+      var list = await getAllRecords(currentMode);
+      if (list.length === 0) { box.style.display = "none"; return; }
+
+      var curCompleted = getCompletedCountFromList(list, currentMode);
+      var meta = null;
+      try { meta = JSON.parse(localStorage.getItem(getBackupMetaKey(currentMode)) || "null"); } catch (e) {}
+
+      var now = new Date();
+      var hour = now.getHours();
+      var today = getTodayStr();
+      box.style.display = "block";
+
+      if (!meta) {
+        if (curCompleted > 0) {
+          box.className = "";
+          var timeHint = hour >= 18 ? "【夕方の確認】" : (hour >= 12 ? "【お昼の確認】" : "");
+          msgEl.textContent = timeHint + "未バックアップの完了データがあります（" + curCompleted + "件）。下のボタンで保存・送信してください。";
+        } else {
+          box.style.display = "none";
+        }
+        return;
+      }
+
+      var diff = curCompleted - (meta.completedCount || 0);
+      var lastHour = -1;
+      if (meta.timeStr && meta.timeStr.indexOf(" ") !== -1) {
+        var hp = meta.timeStr.split(" ")[1].split(":")[0];
+        lastHour = parseInt(hp, 10);
+      }
+
+      var passedNoon = (meta.date !== today && hour >= 12) || (meta.date === today && lastHour < 12 && hour >= 12);
+      var passedEvening = (meta.date !== today && hour >= 18) || (meta.date === today && lastHour < 18 && hour >= 18);
+
+      if (meta.date !== today && diff > 0) {
+        box.className = "";
+        msgEl.textContent = "本日分のバックアップが未保存です（前回 " + meta.timeStr + " から +" + diff + "件）";
+      } else if (passedEvening && diff > 0) {
+        box.className = "";
+        msgEl.textContent = "【18時目安】夕方のバックアップをお願いします（前回 " + meta.timeStr + " から +" + diff + "件）";
+      } else if (passedNoon && diff > 0) {
+        box.className = "";
+        msgEl.textContent = "【12時目安】お昼のバックアップをお願いします（前回 " + meta.timeStr + " から +" + diff + "件）";
+      } else if (diff >= 5) {
+        box.className = "";
+        msgEl.textContent = "前回（" + meta.timeStr + "）から +" + diff + "件 増えています。下のボタンで保存してください。";
+      } else {
+        box.className = "ok";
+        msgEl.textContent = "バックアップ済（最終: " + meta.timeStr + " / 完了 " + meta.completedCount + "件" + (diff > 0 ? "・+" + diff + "件" : "") + "）";
+      }
+    }
+
+    function parseCSV(text) {
+      var lines = [];
+      var row = [""];
+      var inQuotes = false;
+      for (var i = 0; i < text.length; i++) {
+        var c = text[i], next = text[i + 1];
+        if (c === '"') {
+          if (inQuotes && next === '"') { row[row.length - 1] += '"'; i++; }
+          else { inQuotes = !inQuotes; }
+        } else if (c === ',' && !inQuotes) { row.push(''); }
+        else if ((c === '\r' || c === '\n') && !inQuotes) {
+          if (c === '\r' && next === '\n') i++;
+          lines.push(row); row = [''];
+        } else { row[row.length - 1] += c; }
+      }
+      if (row.length > 1 || row[0] !== '') lines.push(row);
+      return lines;
+    }
+
+    function downloadCsvBlob(blob, filename) {
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+    }
+
+    async function refreshDesignSelect() {
+      var sel = document.getElementById("export-design-select");
+      if (!sel) return;
+      var dataList = await getAllRecords("kaishu");
+      var designCounts = new Map();
+      var unassigned = 0;
+      dataList.forEach(function(d) {
+        var dNo = String(d.designNo || "").trim();
+        var poleCnt = (d.poles && d.poles.length) ? d.poles.length : 1;
+        if (dNo) designCounts.set(dNo, (designCounts.get(dNo) || 0) + poleCnt);
+        else unassigned += poleCnt;
+      });
+      var prev = sel.value;
+      sel.innerHTML = '<option value="ALL">すべて出力（完了分のみ）</option>';
+      Array.from(designCounts.keys()).sort().forEach(function(dNo) {
+        var opt = document.createElement("option");
+        opt.value = "DESIGN::" + dNo;
+        opt.textContent = "設計No: " + dNo + " (" + designCounts.get(dNo) + "極)";
+        sel.appendChild(opt);
+      });
+      if (unassigned > 0) {
+        var opt2 = document.createElement("option");
+        opt2.value = "UNASSIGNED";
+        opt2.textContent = "設計No未設定 (" + unassigned + "極)";
+        sel.appendChild(opt2);
+      }
+      if (Array.from(sel.options).some(function(o) { return o.value === prev; })) sel.value = prev;
+    }
+
+    async function getCount() {
+      var result = document.getElementById("result");
+      result.textContent = "集計中...";
+      var dataList = await getAllRecords(currentMode);
+
+      if (dataList.length === 0) {
+        result.innerHTML = '<div class="card-box" style="color:#64748b;">データがありません。CSVを読み込んでください。</div>';
+        return;
+      }
+
+      if (currentMode === "kaishu") {
+        await refreshDesignSelect();
+        var totalPoles = 0, doneCount = 0, ngOverCount = 0, unworkedCount = 0, sumWorkPoles = 0, sumRods = 0;
+        var byDesign = new Map();
+        dataList.forEach(function(d) {
+          var dKey = String(d.designNo || "").trim() || "(設計No未設定)";
+          if (!byDesign.has(dKey)) {
+            byDesign.set(dKey, {
+              total: 0, done: 0, ngOver: 0, unworked: 0, manages: new Set(),
+              workPoles: 0, rod: 0, iv: 0, brk: 0, tk2: 0, almB1: 0, sute: 0, j900: 0, j1200: 0, em: 0,
+              methods: {}
+            });
+          }
+          var g = byDesign.get(dKey);
+          if (d.manageNo) g.manages.add(String(d.manageNo));
+          if (d.materials) {
+            var mp = Number(d.materials.poles) || 0;
+            var mr = Number(d.materials.rod) || 0;
+            g.workPoles += mp;
+            g.rod += mr;
+            g.iv += Number(d.materials.iv) || 0;
+            g.brk += Number(d.materials.brk) || 0;
+            g.tk2 += Number(d.materials.tk2) || 0;
+            g.almB1 += Number(d.materials.almB1) || 0;
+            g.sute += Number(d.materials.sute) || 0;
+            g.j900 += Number(d.materials.jushi900) || 0;
+            g.j1200 += Number(d.materials.jushi1200) || 0;
+            g.em += Number(d.materials.earthmall) || 0;
+            if (mp > 0 && d.materials.method) {
+              var mName = String(d.materials.method);
+              g.methods[mName] = (g.methods[mName] || 0) + mp;
+            }
+            sumWorkPoles += mp;
+            sumRods += mr;
+          }
+          var poles = (d.poles && d.poles.length) ? d.poles : [d];
+          poles.forEach(function(p) {
+            totalPoles++; g.total++;
+            var st = evalPoleStatus(p);
+            if (st === "done") { doneCount++; g.done++; }
+            else if (st === "ng_over") { ngOverCount++; g.ngOver++; }
+            else { unworkedCount++; g.unworked++; }
+          });
+        });
+
+        var sortedKeys = Array.from(byDesign.keys()).sort();
+        var rowsHtml = "";
+        var matRowsHtml = "";
+        sortedKeys.forEach(function(k) {
+          var g = byDesign.get(k);
+          var mStr = Array.from(g.manages).sort(function(a, b) { return Number(a) - Number(b); }).join(",");
+          var methodSummary = Object.keys(g.methods).map(function(mn) { return mn + ":" + g.methods[mn] + "極"; }).join(" / ");
+          rowsHtml += '<tr>'
+            + '<td style="padding:5px 6px;border-bottom:1px solid #e5e7eb;">' + k + '<br><span style="font-size:11px;color:#64748b;">管理No:' + (mStr || "-") + '</span></td>'
+            + '<td style="padding:5px;border-bottom:1px solid #e5e7eb;text-align:center;color:#27593a;">' + g.done + '</td>'
+            + '<td style="padding:5px;border-bottom:1px solid #e5e7eb;text-align:center;color:#991b1b;">' + g.ngOver + '</td>'
+            + '<td style="padding:5px;border-bottom:1px solid #e5e7eb;text-align:center;color:#475569;">' + g.unworked + '</td>'
+            + '<td style="padding:5px;border-bottom:1px solid #e5e7eb;text-align:right;color:#1f2937;">' + g.workPoles + '極<br><span style="font-size:11px;color:#64748b;">' + g.rod + '本</span></td>'
+            + '</tr>';
+
+          matRowsHtml += '<tr>'
+            + '<td style="padding:4px 6px;border-bottom:1px solid #e5e7eb;white-space:nowrap;">' + k + (methodSummary ? '<br><span style="font-size:10px;color:#64748b;">' + methodSummary + '</span>' : '') + '</td>'
+            + '<td style="padding:4px;border-bottom:1px solid #e5e7eb;text-align:right;">' + g.workPoles + '</td>'
+            + '<td style="padding:4px;border-bottom:1px solid #e5e7eb;text-align:right;">' + g.rod + '</td>'
+            + '<td style="padding:4px;border-bottom:1px solid #e5e7eb;text-align:right;">' + g.iv + '</td>'
+            + '<td style="padding:4px;border-bottom:1px solid #e5e7eb;text-align:right;">' + g.brk + '</td>'
+            + '<td style="padding:4px;border-bottom:1px solid #e5e7eb;text-align:right;">' + g.tk2 + '</td>'
+            + '<td style="padding:4px;border-bottom:1px solid #e5e7eb;text-align:right;">' + g.almB1 + '</td>'
+            + '<td style="padding:4px;border-bottom:1px solid #e5e7eb;text-align:right;">' + g.sute + '</td>'
+            + '<td style="padding:4px;border-bottom:1px solid #e5e7eb;text-align:right;">' + g.j900 + '</td>'
+            + '<td style="padding:4px;border-bottom:1px solid #e5e7eb;text-align:right;">' + g.j1200 + '</td>'
+            + '<td style="padding:4px;border-bottom:1px solid #e5e7eb;text-align:right;">' + g.em + '</td>'
+            + '</tr>';
+        });
+
+        window.__lastDesignSummary = { keys: sortedKeys, map: byDesign };
+
+        result.innerHTML = '<div class="card-box" style="line-height:1.7;font-size:13.5px;">'
+          + '【改修進捗サマリー】<br>'
+          + '・施工完了（目標クリア）: <span style="color:#27593a;">' + doneCount + '</span> 極<br>'
+          + '・目標未達（要再施工）: <span style="color:#991b1b;">' + ngOverCount + '</span> 極<br>'
+          + '・未施工: <span style="color:#475569;">' + unworkedCount + '</span> 極<br>'
+          + '<hr style="margin:6px 0;border:0;border-top:1px dashed #d6dbe0;"/>'
+          + '・総対象: ' + totalPoles + ' 極（' + dataList.length + ' 本）<br>・累計 施工極数(工量): ' + sumWorkPoles + ' 極 / 本数計: ' + sumRods + ' 本'
+          + '<table style="width:100%;border-collapse:collapse;margin-top:8px;font-size:12px;">'
+          + '<thead><tr style="background:#f3f4f6;color:#475569;">'
+          + '<th style="padding:5px 6px;text-align:left;border-bottom:1px solid #d6dbe0;">設計No</th>'
+          + '<th style="padding:5px;border-bottom:1px solid #d6dbe0;">完</th>'
+          + '<th style="padding:5px;border-bottom:1px solid #d6dbe0;">未達</th>'
+          + '<th style="padding:5px;border-bottom:1px solid #d6dbe0;">未</th>'
+          + '<th style="padding:5px;text-align:right;border-bottom:1px solid #d6dbe0;">工量/本</th>'
+          + '</tr></thead><tbody>' + rowsHtml + '</tbody></table>'
+          + '<div style="margin-top:12px;font-size:12.5px;color:#475569;">【設計No別 工量・材料集計】</div>'
+          + '<div style="overflow-x:auto;">'
+          + '<table style="width:100%;border-collapse:collapse;margin-top:4px;font-size:11px;min-width:480px;">'
+          + '<thead><tr style="background:#f3f4f6;color:#475569;">'
+          + '<th style="padding:4px 6px;text-align:left;border-bottom:1px solid #d6dbe0;">設計No</th>'
+          + '<th style="padding:4px;border-bottom:1px solid #d6dbe0;">極数</th>'
+          + '<th style="padding:4px;border-bottom:1px solid #d6dbe0;">本数</th>'
+          + '<th style="padding:4px;border-bottom:1px solid #d6dbe0;">IV</th>'
+          + '<th style="padding:4px;border-bottom:1px solid #d6dbe0;">ﾎﾞﾙ</th>'
+          + '<th style="padding:4px;border-bottom:1px solid #d6dbe0;">蓄2</th>'
+          + '<th style="padding:4px;border-bottom:1px solid #d6dbe0;">ｱﾙB1</th>'
+          + '<th style="padding:4px;border-bottom:1px solid #d6dbe0;">ｽﾃ</th>'
+          + '<th style="padding:4px;border-bottom:1px solid #d6dbe0;">樹900</th>'
+          + '<th style="padding:4px;border-bottom:1px solid #d6dbe0;">樹1200</th>'
+          + '<th style="padding:4px;border-bottom:1px solid #d6dbe0;">ｱｰｽM</th>'
+          + '</tr></thead><tbody>' + matRowsHtml + '</tbody></table></div>'
+          + '<button type="button" class="BT" style="margin-top:10px;margin-bottom:0;background:#f9fafb;font-size:13px;" onclick="exportDesignSummaryCSV()">設計No別 工量・材料集計をCSV保存</button>'
+          + '</div>';
+      } else {
+        var kans = 0, zens = 0, omitCount = 0, twoPoleCount = 0;
+        dataList.forEach(function(d) {
+          if (d.hasTwoPoles) twoPoleCount++;
+          if (d.manageNo === "省略" || d.isOmitted) omitCount++;
+          else if (isMeasureCompleted(d)) kans++;
+          else zens++;
+        });
+        result.innerHTML = '<div class="card-box" style="line-height:1.7;font-size:13.5px;">'
+          + '【測定データ集計結果】<br>'
+          + '・測定完了: <span style="color:#27593a;">' + kans + '</span> 件<br>'
+          + '・未測定: <span style="color:#991b1b;">' + zens + '</span> 件<br>'
+          + '・測定省略: <span style="color:#64748b;">' + omitCount + '</span> 件<br>'
+          + '・うち2極電柱: ' + twoPoleCount + ' 本<br>'
+          + '<hr style="margin:6px 0;border:0;border-top:1px dashed #d6dbe0;"/>'
+          + '・総電柱数: ' + (kans + zens + omitCount) + ' 本</div>';
+      }
+    }
+
+    async function generateCsvText(filterOpt, onlyCompleted) {
+      var dataList = await getAllRecords(currentMode);
+      if (dataList.length === 0) return null;
+
+      function makeCsvRow(fields) {
+        return fields.map(function(val) {
+          var s = String(val === null || val === undefined ? "" : val);
+          return (s.includes(",") || s.includes('"') || s.includes("\n")) ? '"' + s.replace(/"/g, '""') + '"' : s;
+        }).join(",");
+      }
+
+      if (currentMode === "kaishu") {
+        var filtered = dataList.filter(function(d) {
+          if (!filterOpt || filterOpt === "ALL") return true;
+          if (filterOpt.indexOf("DESIGN::") === 0) return String(d.designNo || "").trim() === filterOpt.slice(8);
+          if (filterOpt === "UNASSIGNED") return !String(d.designNo || "").trim();
+          return true;
+        });
+        if (filtered.length === 0) return null;
+
+        var headers = [
+          "事業所CD","設計No","発注日","管理No","電柱No","種別",
+          "判定区分","目標抵抗値(Ω以下)","推奨改修値(Ω)",
+          "シミュレーション区分","改修後_測定値","改修後_測定月日","目標判定","施工区分","作業メモ",
+          "施工緯度","施工経度","工法","施工極数(極)","銅棒本数(本)",
+          "IV線(m)","ボルコン","蓄力2","アルミB1","ステバン",
+          "樹脂バン900","樹脂バン1200","アースモール",
+          "その他材料","地際舗装","緯度","経度"
+        ];
+        var rows = [headers.join(",")];
+        var outCount = 0;
+
+        filtered.forEach(function(d) {
+          var poles = (d.poles && d.poles.length) ? d.poles : [{ type: d.type || "", tan: d.tan || "", kitei: d.kitei || "", prevVal: d.prevVal || "", currKei: d.currKei || "", judgeKind: d.judgeKind || "", targetR: d.targetR || "", recR: d.recR || "", simKind: d.simKind || "", repairedVal: "", repairedDate: "", workStatus: "unworked" }];
+          poles.forEach(function(p, idx) {
+            if (onlyCompleted && !isKaishuPoleCompleted(p)) return;
+            var st = evalPoleStatus(p);
+            var judgeLabel = st === "done" ? (p.workStatus === "no_equip" ? "設備なし確認" : "目標クリア") : (st === "ng_over" ? "目標未達" : "未施工");
+            var workStatusLabel = p.workStatus === "done" ? "施工完了" : (p.workStatus === "no_equip" ? "設備なし(999)" : (p.workStatus === "hold" ? "施工不可・保留" : ""));
+            var outRepVal = (p.workStatus === "no_equip") ? "999" : (p.repairedVal !== undefined && p.repairedVal !== null ? p.repairedVal : "");
+            var isFirst = (idx === 0), mat = d.materials || {};
+            rows.push(makeCsvRow([
+              d.jcd||"", d.designNo||"", d.orderDate||"", d.manageNo||"", d.mykey,
+              p.type||"",
+              p.judgeKind||"", p.targetR!==undefined?p.targetR:"", p.recR!==undefined?p.recR:"",
+              p.simKind||"", outRepVal, p.repairedDate||"", judgeLabel, workStatusLabel,
+              p.workMemo||(isFirst?(d.workMemo||""):""), d.workGLAT||"", d.workGLNG||"",
+              isFirst?(mat.method||""):"", isFirst?(mat.poles||""):"", isFirst?(mat.rod||""):"",
+              isFirst?(mat.iv||""):"", isFirst?(mat.brk||""):"", isFirst?(mat.tk2||""):"",
+              isFirst?(mat.almB1||""):"", isFirst?(mat.sute||""):"",
+              isFirst?(mat.jushi900||""):"", isFirst?(mat.jushi1200||""):"", isFirst?(mat.earthmall||""):"",
+              isFirst?(mat.other||""):"",
+              d.tuti||"", d.myLAT||"", d.myLNG||""
+            ]));
+            outCount++;
+          });
+        });
+        if (onlyCompleted && outCount === 0) return null;
+        return rows.join("\r\n");
+      } else {
+        var headersM = [
+          "事業所","ｻｲｸﾙ","管理No","ﾌｨｰﾀﾞ(変電所名)","電柱NO",
+          "区分","種別","バンク規定値","前回測定月日","前回測定値","単共",
+          "接地測定値","地際舗装","連絡事項","メモ",
+          "測定緯度","測定経度","測定日時","IV","ボルコン","蓄力2号","蓄力3号","ステバン","緯度","経度"
+        ];
+        var rowsM = [headersM.join(",")];
+        var outCountM = 0;
+
+        dataList.forEach(function(d) {
+          if (onlyCompleted && !isMeasureCompleted(d)) return;
+          var poleNoDisplay = d.mykey.length === 12 ? (d.mykey.slice(0, 6) + "-" + d.mykey.slice(6)) : d.mykey;
+          var p1 = (d.poles && d.poles[0]) ? d.poles[0] : null;
+          var p2 = (d.poles && d.poles[1]) ? d.poles[1] : null;
+          var type1 = p1 ? p1.type : (d.type || "");
+          var type2 = p2 ? p2.type : "";
+          if (!type2) {
+            if (d.myetc === "7") { type1 = "D"; type2 = "A"; }
+            else if (d.myetc >= "4" || Number(d.myBSY) > 0) { type1 = "A"; type2 = "B"; }
+          }
+          var val1 = (d.myetc === "1") ? "999" : (d.myvalue > 0 ? d.myvalue : "");
+          rowsM.push(makeCsvRow([
+            d.jcd||"", d.sai||"", d.manageNo||"", d.feeder||"", poleNoDisplay,
+            p1?p1.kubun:(d.kubun||""), type1, p1?p1.kitei:(d.kitei||""),
+            p1?p1.prevDate:(d.prevDate||""), p1?p1.prevSoku:(d.prevSoku||""), p1?p1.tan:(d.tan||""),
+            val1,
+            d.mytuti!==undefined?d.mytuti:"0", d.myetc||"0", d.mybiko||"",
+            d.myGLAT||"", d.myGLNG||"", d.mynow||"", d.myIV||"", d.myBRK||"", d.myTIK2||"", d.myTIK3||"", d.mySUTE||"",
+            d.myLAT||"", d.myLNG||""
+          ]));
+          outCountM++;
+          var val2 = Number(d.myBSY) > 0 ? d.myBSY : "";
+          if (val2 !== "" || (d.hasTwoPoles && (d.myetc >= "4" || d.myetc === "7"))) {
+            rowsM.push(makeCsvRow([
+              d.jcd||"", d.sai||"", d.manageNo||"", d.feeder||"", poleNoDisplay,
+              p2?p2.kubun:(d.kubun||""), type2||"B", p2?p2.kitei:"",
+              p2?p2.prevDate:"", p2?p2.prevSoku:"", p2?p2.tan:"",
+              val2,
+              d.mytuti!==undefined?d.mytuti:"0", d.myetc||"0", d.mybiko||"",
+              d.myGLAT||"", d.myGLNG||"", d.mynow||"", "", "", "", "", "",
+              d.myLAT||"", d.myLNG||""
+            ]));
+          }
+        });
+        if (onlyCompleted && outCountM === 0) return null;
+        return rowsM.join("\r\n");
+      }
+    }
+
+    function buildExportFilename(prefix, filterOpt) {
+      var dStr = getTodayStr().replace(/-/g, "");
+      if (currentMode === "kaishu") {
+        var suffix = "完了分";
+        if (filterOpt && filterOpt.indexOf("DESIGN::") === 0) suffix = "設計_" + filterOpt.slice(8).replace(/[\\/:*?"<>|]/g, "_") + "_完了分";
+        else if (filterOpt === "UNASSIGNED") suffix = "設計未設定_完了分";
+        return prefix + "_" + suffix + "_" + dStr + ".csv";
+      }
+      return prefix + "_完了分_" + dStr + ".csv";
+    }
+
+    async function dCSV() {
+      var sel = document.getElementById("export-design-select");
+      var filterOpt = (currentMode === "kaishu" && sel) ? sel.value : "ALL";
+      var csvText = await generateCsvText(filterOpt, true);
+      if (!csvText) { alert("出力対象の完了データがありません。"); return; }
+      var bom = new Uint8Array([0xef, 0xbb, 0xbf]);
+      var blob = new Blob([bom, csvText], { type: "text/csv;charset=utf-8;" });
+      var prefix = (currentMode === "kaishu") ? "単独改修結果" : "接地測定結果";
+      downloadCsvBlob(blob, buildExportFilename(prefix, filterOpt));
+      await recordBackupCompleted(currentMode);
+    }
+
+    async function shareCSV() {
+      var sel = document.getElementById("export-design-select");
+      var filterOpt = (currentMode === "kaishu" && sel) ? sel.value : "ALL";
+      var csvText = await generateCsvText(filterOpt, true);
+      if (!csvText) { alert("共有する完了データがありません。"); return; }
+      var bom = new Uint8Array([0xef, 0xbb, 0xbf]);
+      var blob = new Blob([bom, csvText], { type: "text/csv;charset=utf-8;" });
+      var prefix = (currentMode === "kaishu") ? "単独改修進捗" : "接地測定進捗";
+      var filename = buildExportFilename(prefix, filterOpt);
+      var file = new File([blob], filename, { type: "text/csv" });
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            title: (currentMode === "kaishu" ? "接地単独改修" : "接地測定") + " 完了データ",
+            text: "現場の完了分バックアップデータです。",
+            files: [file]
+          });
+          await recordBackupCompleted(currentMode);
+        } catch (err) {
+          if (err.name !== "AbortError") {
+            downloadCsvBlob(blob, filename);
+            await recordBackupCompleted(currentMode);
+          }
+        }
+      } else {
+        alert("お使いのブラウザは直接共有に対応していません。通常のファイル保存を実行します。");
+        downloadCsvBlob(blob, filename);
+        await recordBackupCompleted(currentMode);
+      }
+    }
+
+    function toggleDeletePanel(forceState) {
+      var panel = document.getElementById("delete-panel");
+      if (!panel) return;
+      panel.style.display = (typeof forceState === "boolean")
+        ? (forceState ? "block" : "none")
+        : (panel.style.display === "none" ? "block" : "none");
+      if (panel.style.display === "none") {
+        document.getElementById("delete-agree-check").checked = false;
+      }
+    }
+
+    async function executeBackupAndDelete() {
+      var agree = document.getElementById("delete-agree-check").checked;
+      var result = document.getElementById("result");
+      if (!agree) { alert("同意チェックボックスにチェックを入れてください。"); return; }
+
+      var dataList = await getAllRecords(currentMode);
+      if (dataList.length === 0) { alert("削除するデータがありません。"); toggleDeletePanel(false); return; }
+
+      if (!window.confirm("【最終確認】\n" + (currentMode === "kaishu" ? "単独改修" : "通常測定") + "モードの全データを削除しますか？\n※削除直前のバックアップCSV（全件）が自動保存されます。")) {
+        return;
+      }
+
+      var csvText = await generateCsvText("ALL", false);
+      if (csvText) {
+        var bom = new Uint8Array([0xef, 0xbb, 0xbf]);
+        var blob = new Blob([bom, csvText], { type: "text/csv;charset=utf-8;" });
+        var D = new Date(), pad = function(n) { return String(n).padStart(2, "0"); };
+        var ts = D.getFullYear() + pad(D.getMonth()+1) + pad(D.getDate()) + "_" + pad(D.getHours()) + pad(D.getMinutes()) + pad(D.getSeconds());
+        var fname = (currentMode === "kaishu" ? "単独改修" : "接地測定") + "_削除前バックアップ_" + ts + ".csv";
+        downloadCsvBlob(blob, fname);
+      }
+
+      var database = (currentMode === "kaishu") ? await getDbKaishu() : await getDbMeasure();
+      var storeName = (currentMode === "kaishu") ? "kaishu_store" : "mystore";
+      var tx = database.transaction([storeName], "readwrite");
+      tx.objectStore(storeName).clear();
+      tx.oncomplete = async function() {
+        try { localStorage.removeItem(getBackupMetaKey(currentMode)); } catch (e) {}
+        toggleDeletePanel(false);
+        if (currentMode === "kaishu") await refreshDesignSelect();
+        await checkDailyBackupStatus();
+        result.innerHTML = '<div style="background:#fbf8f1;border:1px solid #e2d1a8;color:#7c5812;padding:12px;border-radius:6px;line-height:1.6;font-size:13px;">'
+          + '全データを削除しました<br>'
+          + '・直前のバックアップCSV（全件）を自動保存しました。<br>'
+          + '・もう片方のモードのデータは保護されています。</div>';
+      };
+    }
+
+    document.getElementById("file").addEventListener("change", async function(e) {
+      var fileData = e.target.files[0];
+      if (!fileData) return;
+      if (!fileData.name.match(/\.csv$/i)) { alert("CSVファイルを選択してください。"); return; }
+
+      var reader = new FileReader();
+      reader.onload = async function() {
+        var text = reader.result || "";
+        if (text.charCodeAt(0) === 0xFEFF) text = text.substring(1);
+        var rows = parseCSV(text);
+        if (rows.length < 2) { alert("データが空かヘッダー行がありません。"); return; }
+
+        var col = {};
+        rows[0].forEach(function(h, idx) { col[h.replace(/[\r\n\s"]/g, "")] = idx; });
+        function getColIdx(cands) {
+          for (var i = 0; i < cands.length; i++) if (col[cands[i]] !== undefined) return col[cands[i]];
+          return -1;
+        }
+
+        if (currentMode === "kaishu") {
+          var pnoIdx = getColIdx(["電柱No","電柱NO","Pno","電柱番号"]);
+          if (pnoIdx === -1) { alert("電柱No列が見つかりません。単独改修用CSVを選択してください。"); return; }
+          var jcdIdx = getColIdx(["事業所CD","事業所","JCD"]), designIdx = getColIdx(["設計No","設計NO","設計番号"]),
+              orderIdx = getColIdx(["発注日","工事発注日"]), manageIdx = getColIdx(["管理No","工区"]),
+              typeIdx = getColIdx(["種別","種"]), tanIdx = getColIdx(["単共区分","単共"]),
+              secIdx = getColIdx(["共同区間"]), feedIdx = getColIdx(["フィーダCD","ﾌｨｰﾀﾞ(変電所名)","フィーダ"]),
+              kiteiIdx = getColIdx(["規定値","バンク規定値"]), prevValIdx = getColIdx(["測定値(Ω)","測定時_測定値","接地測定値","測定値単独"]),
+              currKeiIdx = getColIdx(["現在共同値(Ω)","測定時_共同値"]), judgeIdx = getColIdx(["判定区分","測定時_判定"]),
+              targetRIdx = getColIdx(["目標抵抗値(Ω以下)","目標抵抗値","目標値"]), recRIdx = getColIdx(["推奨改修値(Ω)","推奨改修値"]),
+              simIdx = getColIdx(["シミュレーション区分"]), afterKeiIdx = getColIdx(["改修後見込共同値(Ω)"]),
+              tutiIdx = getColIdx(["地際舗装","地際"]), origMemoIdx = getColIdx(["測定時メモ","メモ"]),
+              latIdx = getColIdx(["緯度","LAT","lat"]), lngIdx = getColIdx(["経度","LNG","lng","LON","lon"]),
+              repValIdx = getColIdx(["改修後_測定値","改修後値"]), repDateIdx = getColIdx(["改修後_測定月日","改修日時","施工日"]),
+              workStIdx = getColIdx(["施工区分"]), workMemoIdx = getColIdx(["作業メモ"]),
+              glatIdx = getColIdx(["施工緯度"]), glngIdx = getColIdx(["施工経度"]),
+              methodIdx = getColIdx(["工法"]), polesCntIdx = getColIdx(["施工極数(極)","施工極数","極数"]),
+              rodIdx = getColIdx(["銅棒本数(本)","銅棒本数","接地棒(本)","接地棒"]),
+              ivIdx = getColIdx(["IV線(m)","IV(m)","IV"]), brkIdx = getColIdx(["ボルコン"]),
+              tk2Idx = getColIdx(["蓄力2","蓄力2号","蓄力２号"]), almB1Idx = getColIdx(["アルミB1"]),
+              suteIdx = getColIdx(["ステバン"]),
+              j900Idx = getColIdx(["樹脂バン900"]), j1200Idx = getColIdx(["樹脂バン1200"]),
+              emIdx = getColIdx(["アースモール"]),
+              otherMatIdx = getColIdx(["その他材料"]);
+
+          var existingMap = new Map();
+          (await getAllRecords("kaishu")).forEach(function(item) { existingMap.set(item.mykey, item); });
+          var csvGroupMap = new Map();
+          for (var i = 1; i < rows.length; i++) {
+            var r = rows[i]; if (r.length < 2) continue;
+            var rawPno = (r[pnoIdx] || "").replace(/[^0-9a-zA-Z]/g, "").trim();
+            if (!rawPno) continue;
+            var pno = rawPno.padStart(12, "0");
+            if (!csvGroupMap.has(pno)) csvGroupMap.set(pno, []);
+            csvGroupMap.get(pno).push(r);
+          }
+          var database = await getDbKaishu();
+          var tx = database.transaction(["kaishu_store"], "readwrite");
+          var store = tx.objectStore("kaishu_store");
+          var importPoles = 0, importElectrodes = 0, mergedProgress = 0;
+
+          csvGroupMap.forEach(function(rList, pno) {
+            var r0 = rList[0], existing = existingMap.get(pno);
+            var record = existing ? JSON.parse(JSON.stringify(existing)) : {
+              mykey: pno, jcd:"", designNo:"", orderDate:"", manageNo:"", kyodoSec:"", feeder:"",
+              tuti:"", origMemo:"", myLAT:0, myLNG:0, workGLAT:0, workGLNG:0, workMemo:"",
+              materials:{ method:"", poles:"", rod:"", iv:"", brk:"", tk2:"", almB1:"", sute:"", jushi900:"", jushi1200:"", earthmall:"", other:"" }, poles:[]
+            };
+            if (jcdIdx!==-1 && r0[jcdIdx]) record.jcd = r0[jcdIdx];
+            if (designIdx!==-1 && r0[designIdx]) record.designNo = r0[designIdx];
+            if (orderIdx!==-1 && r0[orderIdx]) record.orderDate = r0[orderIdx];
+            if (manageIdx!==-1 && r0[manageIdx]) record.manageNo = r0[manageIdx];
+            if (secIdx!==-1 && r0[secIdx]) record.kyodoSec = r0[secIdx];
+            if (feedIdx!==-1 && r0[feedIdx]) record.feeder = r0[feedIdx];
+            if (tutiIdx!==-1 && r0[tutiIdx]) record.tuti = r0[tutiIdx];
+            if (origMemoIdx!==-1 && r0[origMemoIdx]) record.origMemo = r0[origMemoIdx];
+            if (latIdx!==-1 && !isNaN(parseFloat(r0[latIdx]))) record.myLAT = parseFloat(r0[latIdx]);
+            if (lngIdx!==-1 && !isNaN(parseFloat(r0[lngIdx]))) record.myLNG = parseFloat(r0[lngIdx]);
+
+            var epMap = new Map();
+            (record.poles || []).forEach(function(ep) { epMap.set(String(ep.type||"").toUpperCase(), ep); });
+            rList.forEach(function(row) {
+              var pType = (typeIdx!==-1 ? String(row[typeIdx]||"").trim().toUpperCase() : "A") || "A";
+              var ep = epMap.get(pType) || { type:pType, tan:"", kitei:"", prevVal:"", currKei:"", judgeKind:"", targetR:"", recR:"", simKind:"", afterKei:"", repairedVal:"", repairedDate:"", workStatus:"unworked", workMemo:"" };
+              if (tanIdx!==-1 && row[tanIdx]) ep.tan = row[tanIdx];
+              if (kiteiIdx!==-1 && row[kiteiIdx]!=="") ep.kitei = row[kiteiIdx];
+              if (prevValIdx!==-1 && row[prevValIdx]!=="") ep.prevVal = row[prevValIdx];
+              if (currKeiIdx!==-1 && row[currKeiIdx]!=="") ep.currKei = row[currKeiIdx];
+              if (judgeIdx!==-1 && row[judgeIdx]) ep.judgeKind = row[judgeIdx];
+              if (targetRIdx!==-1 && row[targetRIdx]!=="") ep.targetR = row[targetRIdx];
+              if (recRIdx!==-1 && row[recRIdx]!=="") ep.recR = row[recRIdx];
+              if (simIdx!==-1 && row[simIdx]) ep.simKind = row[simIdx];
+              if (afterKeiIdx!==-1 && row[afterKeiIdx]!=="") ep.afterKei = row[afterKeiIdx];
+              var csvRepVal = repValIdx!==-1 ? String(row[repValIdx]||"").trim() : "";
+              var csvWorkSt = workStIdx!==-1 ? String(row[workStIdx]||"").trim() : "";
+              if (csvRepVal !== "" || csvWorkSt !== "") {
+                if (csvRepVal !== "" && !isNaN(Number(csvRepVal))) ep.repairedVal = String(Math.round(Number(csvRepVal)));
+                if (repDateIdx!==-1 && row[repDateIdx]) ep.repairedDate = row[repDateIdx];
+                if (csvWorkSt.indexOf("設備なし")!==-1 || csvRepVal==="999") ep.workStatus = "no_equip";
+                else if (csvWorkSt.indexOf("保留")!==-1 || csvWorkSt.indexOf("不可")!==-1) ep.workStatus = "hold";
+                else if (csvRepVal !== "") ep.workStatus = "done";
+                if (workMemoIdx!==-1 && row[workMemoIdx]) ep.workMemo = row[workMemoIdx];
+                mergedProgress++;
+              }
+              epMap.set(pType, ep);
+              importElectrodes++;
+            });
+            if (!record.materials) record.materials = {};
+            if (methodIdx!==-1 && r0[methodIdx]) record.materials.method = r0[methodIdx];
+            if (polesCntIdx!==-1 && r0[polesCntIdx]) record.materials.poles = r0[polesCntIdx];
+            if (rodIdx!==-1 && r0[rodIdx]) record.materials.rod = r0[rodIdx];
+            if (ivIdx!==-1 && r0[ivIdx]) record.materials.iv = r0[ivIdx];
+            if (brkIdx!==-1 && r0[brkIdx]) record.materials.brk = r0[brkIdx];
+            if (tk2Idx!==-1 && r0[tk2Idx]) record.materials.tk2 = r0[tk2Idx];
+            if (almB1Idx!==-1 && r0[almB1Idx]) record.materials.almB1 = r0[almB1Idx];
+            if (suteIdx!==-1 && r0[suteIdx]) record.materials.sute = r0[suteIdx];
+            if (j900Idx!==-1 && r0[j900Idx]) record.materials.jushi900 = r0[j900Idx];
+            if (j1200Idx!==-1 && r0[j1200Idx]) record.materials.jushi1200 = r0[j1200Idx];
+            if (emIdx!==-1 && r0[emIdx]) record.materials.earthmall = r0[emIdx];
+            if (otherMatIdx!==-1 && r0[otherMatIdx]) record.materials.other = r0[otherMatIdx];
+            if (glatIdx!==-1 && !isNaN(parseFloat(r0[glatIdx]))) record.workGLAT = parseFloat(r0[glatIdx]);
+            if (glngIdx!==-1 && !isNaN(parseFloat(r0[glngIdx]))) record.workGLNG = parseFloat(r0[glngIdx]);
+            record.poles = Array.from(epMap.values());
+            store.put(record);
+            importPoles++;
+          });
+          tx.oncomplete = async function() {
+            e.target.value = "";
+            await refreshDesignSelect();
+            await checkDailyBackupStatus();
+            document.getElementById("result").innerHTML = '<div style="background:#f2f7f4;border:1px solid #c5dccd;color:#27593a;padding:12px;border-radius:6px;line-height:1.6;font-size:13px;">'
+              + '単独改修CSVの読込が完了しました<br>'
+              + '・読込電柱数: ' + importPoles + ' 本（計 ' + importElectrodes + ' 極）<br>'
+              + (mergedProgress > 0 ? '・施工進捗の反映: ' + mergedProgress + ' 件<br>' : '') + '</div>';
+          };
+        } else {
+          var pnoIdxM = getColIdx(["Pno","電柱NO","電柱番号","キー"]);
+          if (pnoIdxM === -1) { alert("電柱番号（Pno または 電柱NO）列が見つかりません。"); return; }
+          var latIdxM=getColIdx(["緯度","LAT","lat"]), lngIdxM=getColIdx(["経度","LNG","lng","LON","lon"]),
+              manageIdxM=getColIdx(["管理No","工区"]), jcdIdxM=getColIdx(["事業所","JCD"]), saiIdxM=getColIdx(["ｻｲｸﾙ","サイクル"]),
+              feedIdxM=getColIdx(["ﾌｨｰﾀﾞ(変電所名)","フィーダ","変電所"]), gakIdxM=getColIdx(["画区図"]), bannoIdxM=getColIdx(["番の号"]),
+              kubunIdxM=getColIdx(["区分"]), typeIdxM=getColIdx(["種別","種"]), kiteiIdxM=getColIdx(["バンク規定値","規定値"]),
+              yoryoIdxM=getColIdx(["被接地体(容量)","容量"]), pdateIdxM=getColIdx(["前回測定月日","前回月日"]),
+              psokuIdxM=getColIdx(["前回測定値","前回値"]), tanIdxM=getColIdx(["単共","単共区分"]),
+              kyodoIdxM=getColIdx(["共同接地数","共同極数"]), tikIdxM=getColIdx(["地域名"]),
+              valIdxM=getColIdx(["接地測定値","測定値","数値"]), bsyIdxM=getColIdx(["B種","B種測定値","数値２","BSY"]),
+              tutiIdxM=getColIdx(["舗装","地際舗装","土","地際"]), bikoIdxM=getColIdx(["メモ","備考"]),
+              etcIdxM=getColIdx(["連絡事項","連絡","メモ2","備考２","etc"]), glatIdxM=getColIdx(["測定緯度","GLAT"]),
+              glngIdxM=getColIdx(["測定経度","GLNG"]), nowIdxM=getColIdx(["測定日時","日時","NOW"]),
+              ivIdxM=getColIdx(["IV","IV線"]), brkIdxM=getColIdx(["ボルコン","BRK"]),
+              tk2IdxM=getColIdx(["蓄力2号","蓄力２号","蓄力2","蓄力２","TIK2"]), tk3IdxM=getColIdx(["蓄力3号","蓄力３号","蓄力3","蓄力３","TIK3"]),
+              suteIdxM=getColIdx(["ステバン","SUTE"]);
+
+          var existingMapM = new Map();
+          (await getAllRecords("measure")).forEach(function(item) { existingMapM.set(item.mykey, item); });
+          var csvGroupMapM = new Map();
+          for (var j = 1; j < rows.length; j++) {
+            var rm = rows[j]; if (rm.length < 2) continue;
+            var rawPnoM = (rm[pnoIdxM] || "").replace(/[^0-9a-zA-Z]/g, "").trim();
+            if (!rawPnoM) continue;
+            var pnoM = rawPnoM.padStart(12, "0");
+            if (!csvGroupMapM.has(pnoM)) csvGroupMapM.set(pnoM, []);
+            csvGroupMapM.get(pnoM).push(rm);
+          }
+          var databaseM = await getDbMeasure();
+          var txM = databaseM.transaction(["mystore"], "readwrite");
+          var storeM = txM.objectStore("mystore");
+          var importCount = 0, mergedCount = 0, twoPoleCount = 0;
+
+          csvGroupMapM.forEach(function(rList, pno) {
+            var r0 = rList[0];
+            var record = existingMapM.get(pno) || {
+              mykey:pno, myLAT:(latIdxM!==-1?parseFloat(r0[latIdxM]):0)||0, myLNG:(lngIdxM!==-1?parseFloat(r0[lngIdxM]):0)||0,
+              manageNo:manageIdxM!==-1?r0[manageIdxM]:"", jcd:jcdIdxM!==-1?r0[jcdIdxM]:"", sai:saiIdxM!==-1?r0[saiIdxM]:"",
+              feeder:feedIdxM!==-1?r0[feedIdxM]:"", gak:gakIdxM!==-1?r0[gakIdxM]:pno.substring(0,6),
+              banno:bannoIdxM!==-1?r0[bannoIdxM]:pno.substring(6), tik:tikIdxM!==-1?r0[tikIdxM]:"",
+              myvalue:0, myBSY:0, mytuti:"0", mybiko:"", myetc:"0", myGLAT:0, myGLNG:0, mynow:"",
+              myIV:"", myBRK:"", myTIK2:"", myTIK3:"", mySUTE:""
+            };
+            if (kyodoIdxM!==-1 && r0[kyodoIdxM]!==undefined && String(r0[kyodoIdxM]).trim()!=="") {
+              var pk = parseInt(String(r0[kyodoIdxM]).trim(), 10);
+              if (!isNaN(pk) && pk > 0) record.kyodoCount = pk;
+            }
+            if (rList.length > 1) {
+              twoPoleCount++; record.hasTwoPoles = true;
+              record.poles = rList.map(function(row) {
+                return {
+                  kubun:kubunIdxM!==-1?row[kubunIdxM]:"", type:(typeIdxM!==-1?row[typeIdxM]:"").toUpperCase(),
+                  kitei:kiteiIdxM!==-1?row[kiteiIdxM]:"", yoryo:yoryoIdxM!==-1?row[yoryoIdxM]:"",
+                  prevDate:pdateIdxM!==-1?row[pdateIdxM]:"", prevSoku:psokuIdxM!==-1?row[psokuIdxM]:"",
+                  tan:tanIdxM!==-1?String(row[tanIdxM]).trim():""
+                };
+              });
+              var pA = record.poles.find(function(p){return p.type==="A";}) || record.poles[0];
+              var pB = record.poles.find(function(p){return p.type==="B";}) || record.poles[1];
+              record.type = record.poles.map(function(p){return p.type;}).join("/");
+              record.kitei = (pA.kitei||"-") + "/" + (pB.kitei||"-");
+              record.prevSoku = (pA.prevSoku||"-") + "/" + (pB.prevSoku||"-");
+              if (record.myetc === "0" || !record.myetc) {
+                var aTan = (pA.tan==="1"||pA.tan==="単"||pA.tan==="単独");
+                var bTan = (pB.tan==="1"||pB.tan==="単"||pB.tan==="単独");
+                record.myetc = (aTan && bTan) ? "4" : ((!aTan && bTan) ? "5" : ((aTan && !bTan) ? "6" : "4"));
+              }
+            } else {
+              record.hasTwoPoles = false;
+              record.kubun = kubunIdxM!==-1 ? r0[kubunIdxM] : record.kubun;
+              record.type = typeIdxM!==-1 ? (r0[typeIdxM]||"").toUpperCase() : record.type;
+              record.kitei = kiteiIdxM!==-1 ? r0[kiteiIdxM] : record.kitei;
+              record.yoryo = yoryoIdxM!==-1 ? r0[yoryoIdxM] : record.yoryo;
+              record.prevDate = pdateIdxM!==-1 ? r0[pdateIdxM] : record.prevDate;
+              record.prevSoku = psokuIdxM!==-1 ? r0[psokuIdxM] : record.prevSoku;
+              record.tan = tanIdxM!==-1 ? String(r0[tanIdxM]).trim() : record.tan;
+              if ((record.tan==="1"||record.tan==="単"||record.tan==="単独") && (record.myetc==="0"||!record.myetc)) record.myetc = "3";
+            }
+            if (!record.kyodoCount) {
+              var tStr = String(record.tan||"").trim();
+              if (tStr==="1"||tStr==="単"||tStr==="単独") record.kyodoCount = 1;
+            }
+            var csvVal = valIdxM!==-1 ? parseFloat(r0[valIdxM]) : 0;
+            var csvBsy = bsyIdxM!==-1 ? parseFloat(r0[bsyIdxM]) : 0;
+            var csvEtc = etcIdxM!==-1 ? String(r0[etcIdxM]).trim() : "";
+            if (csvVal > 0 || csvBsy > 0 || csvEtc === "1") {
+              record.myvalue = !isNaN(csvVal) ? Math.round(csvVal) : record.myvalue;
+              record.myBSY = !isNaN(csvBsy) ? Math.round(csvBsy) : record.myBSY;
+              if (csvEtc) record.myetc = csvEtc;
+              if (tutiIdxM!==-1 && r0[tutiIdxM]) record.mytuti = r0[tutiIdxM];
+              if (bikoIdxM!==-1 && r0[bikoIdxM]) record.mybiko = r0[bikoIdxM];
+              if (glatIdxM!==-1 && !isNaN(parseFloat(r0[glatIdxM]))) record.myGLAT = parseFloat(r0[glatIdxM]);
+              if (glngIdxM!==-1 && !isNaN(parseFloat(r0[glngIdxM]))) record.myGLNG = parseFloat(r0[glngIdxM]);
+              if (nowIdxM!==-1 && r0[nowIdxM]) record.mynow = r0[nowIdxM];
+              if (ivIdxM!==-1 && r0[ivIdxM]) record.myIV = r0[ivIdxM];
+              if (brkIdxM!==-1 && r0[brkIdxM]) record.myBRK = r0[brkIdxM];
+              if (tk2IdxM!==-1 && r0[tk2IdxM]) record.myTIK2 = r0[tk2IdxM];
+              if (tk3IdxM!==-1 && r0[tk3IdxM]) record.myTIK3 = r0[tk3IdxM];
+              if (suteIdxM!==-1 && r0[suteIdxM]) record.mySUTE = r0[suteIdxM];
+              mergedCount++;
+            }
+            storeM.put(record);
+            importCount++;
+          });
+          txM.oncomplete = async function() {
+            e.target.value = "";
+            await checkDailyBackupStatus();
+            document.getElementById("result").innerHTML = '<div style="background:#f2f7f4;border:1px solid #c5dccd;color:#27593a;padding:12px;border-radius:6px;line-height:1.6;font-size:13px;">'
+              + 'CSVデータの同期が完了しました<br>'
+              + '・総処理電柱数: ' + importCount + ' 本<br>'
+              + '・測定進捗の更新: ' + mergedCount + ' 件反映<br>'
+              + '・2極電柱: ' + twoPoleCount + ' 本 (統合済)</div>';
+          };
+        }
+      };
+      reader.readAsText(fileData);
+    }, false);
+
+    function exportDesignSummaryCSV() {
+      var s = window.__lastDesignSummary;
+      if (!s || !s.keys.length) { alert("先に「件数・進捗確認」を押してください。"); return; }
+      var headers = [
+        "設計No","管理No","完了極数","未達極数","未施工極数",
+        "施工極数(工量)","本数","IV線(m)","ボルコン","蓄力2","アルミB1","ステバン",
+        "樹脂バン900","樹脂バン1200","アースモール","工法別極数内訳"
+      ];
+      var lines = [headers.join(",")];
+      s.keys.forEach(function(k) {
+        var g = s.map.get(k);
+        var mStr = Array.from(g.manages).sort(function(a, b) { return Number(a) - Number(b); }).join(" ");
+        var methodStr = Object.keys(g.methods).map(function(mn) { return mn + ":" + g.methods[mn] + "極"; }).join(" / ");
+        var row = [
+          k, mStr, g.done, g.ngOver, g.unworked,
+          g.workPoles, g.rod, g.iv, g.brk, g.tk2, g.almB1, g.sute,
+          g.j900, g.j1200, g.em, methodStr
+        ].map(function(v) {
+          var str = String(v === null || v === undefined ? "" : v);
+          return (str.includes(",") || str.includes('"') || str.includes("\n")) ? '"' + str.replace(/"/g, '""') + '"' : str;
+        });
+        lines.push(row.join(","));
+      });
+      var bom = new Uint8Array([0xef, 0xbb, 0xbf]);
+      var blob = new Blob([bom, lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+      downloadCsvBlob(blob, "単独改修_設計別工量材料集計_" + getTodayStr().replace(/-/g, "") + ".csv");
+    }
+
+    async function detectInitialMode() {
+      try {
+        var kaishuList = await getAllRecords("kaishu");
+        if (kaishuList && kaishuList.length > 0) return "kaishu";
+      } catch (e) {}
+      return "measure";
+    }
+
+    window.addEventListener("DOMContentLoaded", async function() {
+      requestStoragePersistence();
+      var initialMode = await detectInitialMode();
+      switchMode(initialMode);
+    });
+  </script>
+</body>
+</html>
