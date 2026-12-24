@@ -131,7 +131,7 @@
     top: 0; left: 0; padding-top: 4px;
   }
   .window {
-    width: 97%; max-width: 420px; max-height: 46vh;
+    width: 97%; max-width: 420px; max-height: 54vh;
     overflow-y: auto; -webkit-overflow-scrolling: touch;
     background-color: #fff; border-radius: 8px;
     padding: 6px 8px 8px; position: relative;
@@ -157,6 +157,30 @@
   .btn-route {
     width: 100%; height: 27px; background: #eef2f6; color: #334155;
     border: 1px solid #cbd5e1; border-radius: 4px; font-size: 12.5px; cursor: pointer;
+  }
+
+  .wiz-step { display: none; padding-top: 2px; }
+  .wiz-step.active { display: block; }
+  .wiz-title { font-size: 13px; color: #7c4726; margin-bottom: 6px; padding-bottom: 3px; border-bottom: 1px solid #e5d5c5; display: flex; justify-content: space-between; align-items: center; }
+  .wiz-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 6px; }
+  .wiz-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; margin-bottom: 6px; }
+  .wiz-btn {
+    padding: 9px 4px; font-size: 13px; border: 1px solid #cbd5e1; border-radius: 6px;
+    background: #f8fafc; color: #1f2937; cursor: pointer; text-align: center;
+  }
+  .wiz-btn.selected {
+    background: #9a5b32; color: #fff; border-color: #7c4726;
+  }
+  .wiz-nav { display: flex; gap: 6px; margin-top: 8px; }
+  .wiz-nav button { flex: 1; height: 32px; border-radius: 5px; border: 1px solid #cbd5e1; font-size: 13px; cursor: pointer; background: #f3f4f6; color: #334155; }
+  .wiz-nav button.primary { background: #9a5b32; color: #fff; border-color: #7c4726; }
+  .mat-summary-bar {
+    background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 5px;
+    padding: 5px 8px; font-size: 11.5px; color: #334155; margin-top: 4px; line-height: 1.4;
+  }
+  .btn-open-wiz {
+    width: 100%; height: 34px; margin-top: 5px; background: #eef2f6; color: #1f2937;
+    border: 1px solid #9a5b32; border-radius: 5px; font-size: 13.5px; cursor: pointer;
   }
 </style>
 <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js" crossorigin=""></script>
@@ -253,102 +277,163 @@
     </div>
 
     <div id="kaishu-form" style="display:none;">
-      <div id="pole-info-box">
-        <span id="info-design" class="badge badge-design">設計: -</span>
-        <span id="info-group" class="badge badge-manage">管理: -</span>
-        <span id="info-type" class="badge badge-type">種別: -</span>
-        <span id="info-judge" class="badge badge-judge">-</span>
-      </div>
-      <div id="pole-tabs" style="display:none;"></div>
-      <div id="target-banner">
-        <div>
-          <div style="font-size:10.5px;color:#9a5b32;">目標値</div>
-          <div id="target-val-main" class="target-main">- Ω以下</div>
+      <!-- ステップ0：情報＆測定値入力（初期表示） -->
+      <div id="k-step-main" class="wiz-step active">
+        <div id="pole-info-box">
+          <span id="info-design" class="badge badge-design">設計: -</span>
+          <span id="info-group" class="badge badge-manage">管理: -</span>
+          <span id="info-type" class="badge badge-type">種別: -</span>
+          <span id="info-judge" class="badge badge-judge">-</span>
         </div>
-        <div id="target-val-sub" class="target-sub">改修前: - Ω<br>現在共同: - Ω</div>
+        <div id="pole-tabs" style="display:none;"></div>
+        <div id="target-banner">
+          <div>
+            <div style="font-size:10.5px;color:#9a5b32;">目標値</div>
+            <div id="target-val-main" class="target-main">- Ω以下</div>
+          </div>
+          <div id="target-val-sub" class="target-sub">改修前: - Ω<br>現在共同: - Ω</div>
+        </div>
+        <div id="orig-note-bar"></div>
+        <table>
+          <tr>
+            <td style="width:36px;">電柱</td>
+            <td><input type="text" id="POLNO" class="t1" readonly style="background:#f8fafc;"></td>
+            <td style="width:62px;"><input type="button" value="経路" class="btn-route" onclick="gmap('kaishu')"/></td>
+          </tr>
+          <tr>
+            <td>状況</td>
+            <td colspan="2">
+              <div style="display:flex; gap:4px; align-items:center;">
+                <select id="workStatus" class="t1" onchange="onWorkStatusChange()" style="flex:1; min-width:0;">
+                  <option value="done">施工完了</option>
+                  <option value="no_equip">設備なし(999)</option>
+                  <option value="hold">施工不可・保留</option>
+                </select>
+                <input type="date" id="repairedDate" class="t1" style="width:124px; flex-shrink:0; font-size:12px; padding:1px 3px;">
+              </div>
+            </td>
+          </tr>
+        </table>
+        <table style="margin-top:3px;">
+          <tr>
+            <td style="width:46px;color:#7c4726;">改修後</td>
+            <td><input type="number" step="1" inputmode="numeric" id="repairedVal" class="BT" placeholder="測定値(Ω)" oninput="updateLiveJudge()" style="height:32px;border:1.5px solid #9a5b32;"/></td>
+            <td style="width:66px;"><input type="button" value="登録" class="btn-save-k" onclick="setKaishuValue()"/></td>
+          </tr>
+        </table>
+        <div id="live-judge-box"></div>
+        <div id="kaishu-mat-summary" class="mat-summary-bar">地際: 不要 / 工法: 銅棒9mm / 極数: - / 本数: -</div>
+        <button type="button" class="btn-open-wiz" onclick="showKaishuStep(1)">📝 地際・工法・極数・材料を入力</button>
       </div>
-      <div id="orig-note-bar"></div>
-      <table>
-        <tr>
-          <td style="width:36px;">電柱</td>
-          <td><input type="text" id="POLNO" class="t1" readonly style="background:#f8fafc;"></td>
-          <td style="width:62px;"><input type="button" value="経路" class="btn-route" onclick="gmap('kaishu')"/></td>
-        </tr>
-        <tr>
-          <td>状況</td>
-          <td colspan="2">
-            <div style="display:flex; gap:4px; align-items:center;">
-              <select id="workStatus" class="t1" onchange="onWorkStatusChange()" style="flex:1; min-width:0;">
-                <option value="done">施工完了（測定値あり）</option>
-                <option value="no_equip">設備なし・確認済 (999)</option>
-                <option value="hold">施工不可・保留</option>
-              </select>
-              <input type="date" id="repairedDate" class="t1" style="width:124px; flex-shrink:0; font-size:12px; padding:1px 3px;">
-            </div>
-          </td>
-        </tr>
-      </table>
-      <table style="margin-top:2px;">
-        <tr>
-          <td style="width:46px;color:#7c4726;">改修後</td>
-          <td><input type="number" step="1" inputmode="numeric" id="repairedVal" class="BT" placeholder="測定値(Ω)" oninput="updateLiveJudge()" style="height:32px;border:1.5px solid #9a5b32;"/></td>
-          <td style="width:66px;"><input type="button" value="登録" class="btn-save-k" onclick="setKaishuValue()"/></td>
-        </tr>
-      </table>
-      <div id="live-judge-box"></div>
-      <table class="mat-table" style="margin-top:3px;">
-        <tr class="mat-head">
-          <td colspan="2">工法</td>
-          <td>極数(工量)</td>
-          <td>本数</td>
-        </tr>
-        <tr>
-          <td colspan="2">
-            <select id="MAT_METHOD" class="t1" style="height:26px;font-size:12px;border:none;border-radius:0;">
-              <option value="銅棒9mm">銅棒9mm</option>
-              <option value="銅棒14mm">銅棒14mm</option>
-              <option value="スパイラル1.5m">スパイラル1.5m</option>
-              <option value="スパイラル5m">スパイラル5m</option>
-              <option value="深打">深打</option>
-              <option value="接地パイプ">接地パイプ</option>
-              <option value="その他">その他</option>
-            </select>
-          </td>
-          <td><input type="number" step="1" inputmode="numeric" id="MAT_POLES" class="BT" placeholder="極"/></td>
-          <td><input type="number" step="1" inputmode="numeric" id="MAT_ROD" class="BT" placeholder="本"/></td>
-        </tr>
-      </table>
-      <table class="mat-table">
-        <tr class="mat-head"><td>IV線</td><td>ﾎﾞﾙｺﾝ</td><td>蓄力2</td><td>ｱﾙﾐB1</td><td>ｽﾃﾊﾞﾝ</td></tr>
-        <tr>
-          <td><input type="number" step="1" inputmode="numeric" id="MAT_IV" class="BT" placeholder="m"/></td>
-          <td><input type="number" step="1" inputmode="numeric" id="MAT_BRK" class="BT" placeholder="個"/></td>
-          <td><input type="number" step="1" inputmode="numeric" id="MAT_TK2" class="BT" placeholder="個"/></td>
-          <td><input type="number" step="1" inputmode="numeric" id="MAT_ALMB1" class="BT" placeholder="個"/></td>
-          <td><input type="number" step="1" inputmode="numeric" id="MAT_SUTE" class="BT" placeholder="本"/></td>
-        </tr>
-        <tr class="mat-head"><td>樹脂バン900</td><td>樹脂バン1200</td><td>アースモール</td><td colspan="2"></td></tr>
-        <tr>
-          <td><input type="number" step="1" inputmode="numeric" id="MAT_J900" class="BT" placeholder="本"/></td>
-          <td><input type="number" step="1" inputmode="numeric" id="MAT_J1200" class="BT" placeholder="本"/></td>
-          <td><input type="number" step="1" inputmode="numeric" id="MAT_EM" class="BT" placeholder="本"/></td>
-          <td colspan="2" style="background:#f9fafb;"></td>
-        </tr>
-      </table>
-      <table style="margin-top:2px;">
-        <tr>
-          <td style="width:44px;">地際</td>
-          <td>
-            <select id="KAISHU_TUTI" class="t1">
-              <option value="不要">不要</option>
-              <option value="舗装">舗装</option>
-              <option value="敷石">敷石</option>
-            </select>
-          </td>
-        </tr>
-        <tr><td style="width:44px;">その他</td><td><input type="text" id="MAT_OTHER" class="t1" placeholder="その他材料"></td></tr>
-        <tr><td>メモ</td><td><input type="text" id="workMemo" class="t1" placeholder="作業メモ"></td></tr>
-      </table>
+
+      <!-- ステップ1：地際は？ -->
+      <div id="k-step-1" class="wiz-step">
+        <div class="wiz-title"><span>① 地際舗装は？</span><span style="font-size:11px;color:#64748b;">1 / 5</span></div>
+        <div class="wiz-grid-3" id="wiz-tuti-group">
+          <button type="button" class="wiz-btn" onclick="pickTuti('不要')">不要</button>
+          <button type="button" class="wiz-btn" onclick="pickTuti('舗装')">舗装</button>
+          <button type="button" class="wiz-btn" onclick="pickTuti('敷石')">敷石</button>
+        </div>
+        <input type="hidden" id="KAISHU_TUTI" value="不要">
+        <div class="wiz-nav">
+          <button type="button" onclick="showKaishuStep(0)">↩ 情報へ戻る</button>
+          <button type="button" class="primary" onclick="showKaishuStep(2)">次へ（工法）➔</button>
+        </div>
+      </div>
+
+      <!-- ステップ2：工法は？ -->
+      <div id="k-step-2" class="wiz-step">
+        <div class="wiz-title"><span>② 工法は？</span><span style="font-size:11px;color:#64748b;">2 / 5</span></div>
+        <div class="wiz-grid-2" id="wiz-method-group">
+          <button type="button" class="wiz-btn" onclick="pickMethod('銅棒9mm')">銅棒9mm</button>
+          <button type="button" class="wiz-btn" onclick="pickMethod('銅棒14mm')">銅棒14mm</button>
+          <button type="button" class="wiz-btn" onclick="pickMethod('スパイラル1.5m')">スパイラル1.5m</button>
+          <button type="button" class="wiz-btn" onclick="pickMethod('スパイラル5m')">スパイラル5m</button>
+          <button type="button" class="wiz-btn" onclick="pickMethod('深打')">深打</button>
+          <button type="button" class="wiz-btn" onclick="pickMethod('接地パイプ')">接地パイプ</button>
+          <button type="button" class="wiz-btn" onclick="pickMethod('その他')">その他</button>
+        </div>
+        <input type="hidden" id="MAT_METHOD" value="銅棒9mm">
+        <div class="wiz-nav">
+          <button type="button" onclick="showKaishuStep(1)">⬅ 戻る</button>
+          <button type="button" class="primary" onclick="showKaishuStep(3)">次へ（極数）➔</button>
+        </div>
+      </div>
+
+      <!-- ステップ3：極数は？ -->
+      <div id="k-step-3" class="wiz-step">
+        <div class="wiz-title"><span>③ 施工極数（工量用）は？</span><span style="font-size:11px;color:#64748b;">3 / 5</span></div>
+        <div class="wiz-grid-3" id="wiz-poles-group">
+          <button type="button" class="wiz-btn" onclick="pickPoles('1')">1極</button>
+          <button type="button" class="wiz-btn" onclick="pickPoles('2')">2極</button>
+          <button type="button" class="wiz-btn" onclick="pickPoles('3')">3極</button>
+          <button type="button" class="wiz-btn" onclick="pickPoles('4')">4極</button>
+          <button type="button" class="wiz-btn" onclick="pickPoles('5')">5極</button>
+          <button type="button" class="wiz-btn" onclick="pickPoles('6')">6極</button>
+          <button type="button" class="wiz-btn" onclick="pickPoles('7')">7極</button>
+          <button type="button" class="wiz-btn" onclick="pickPoles('8')">8極</button>
+          <button type="button" class="wiz-btn" onclick="pickPoles('9')">9極</button>
+        </div>
+        <table><tr><td style="width:70px;">直接入力</td><td><input type="number" step="1" inputmode="numeric" id="MAT_POLES" class="BT" placeholder="極" oninput="updateMatSummary()"/></td></tr></table>
+        <div class="wiz-nav">
+          <button type="button" onclick="showKaishuStep(2)">⬅ 戻る</button>
+          <button type="button" class="primary" onclick="showKaishuStep(4)">次へ（本数）➔</button>
+        </div>
+      </div>
+
+      <!-- ステップ4：本数は？ -->
+      <div id="k-step-4" class="wiz-step">
+        <div class="wiz-title"><span>④ 本数は？</span><span style="font-size:11px;color:#64748b;">4 / 5</span></div>
+        <div class="wiz-grid-3" id="wiz-rod-group">
+          <button type="button" class="wiz-btn" onclick="pickRod('1')">1本</button>
+          <button type="button" class="wiz-btn" onclick="pickRod('2')">2本</button>
+          <button type="button" class="wiz-btn" onclick="pickRod('3')">3本</button>
+          <button type="button" class="wiz-btn" onclick="pickRod('4')">4本</button>
+          <button type="button" class="wiz-btn" onclick="pickRod('5')">5本</button>
+          <button type="button" class="wiz-btn" onclick="pickRod('6')">6本</button>
+          <button type="button" class="wiz-btn" onclick="pickRod('7')">7本</button>
+          <button type="button" class="wiz-btn" onclick="pickRod('9')">8本</button>
+          <button type="button" class="wiz-btn" onclick="pickRod('9')">9本</button>
+          <button type="button" class="wiz-btn" onclick="pickRod('10')">10本</button>
+          <button type="button" class="wiz-btn" onclick="pickRod('11')">11本</button>
+          <button type="button" class="wiz-btn" onclick="pickRod('12')">12本</button>
+        </div>
+        <table><tr><td style="width:70px;">直接入力</td><td><input type="number" step="1" inputmode="numeric" id="MAT_ROD" class="BT" placeholder="本" oninput="updateMatSummary()"/></td></tr></table>
+        <div class="wiz-nav">
+          <button type="button" onclick="showKaishuStep(3)">⬅ 戻る</button>
+          <button type="button" class="primary" onclick="showKaishuStep(5)">次へ（付属材料）➔</button>
+        </div>
+      </div>
+
+      <!-- ステップ5：付属材料・メモ -->
+      <div id="k-step-5" class="wiz-step">
+        <div class="wiz-title"><span>⑤ 付属材料・メモ</span><span style="font-size:11px;color:#64748b;">5 / 5</span></div>
+        <table class="mat-table">
+          <tr class="mat-head"><td>IV線</td><td>ﾎﾞﾙｺﾝ</td><td>蓄力2</td><td>ｱﾙﾐB1</td><td>ｽﾃﾊﾞﾝ</td></tr>
+          <tr>
+            <td><input type="number" step="1" inputmode="numeric" id="MAT_IV" class="BT" placeholder="m"/></td>
+            <td><input type="number" step="1" inputmode="numeric" id="MAT_BRK" class="BT" placeholder="個"/></td>
+            <td><input type="number" step="1" inputmode="numeric" id="MAT_TK2" class="BT" placeholder="個"/></td>
+            <td><input type="number" step="1" inputmode="numeric" id="MAT_ALMB1" class="BT" placeholder="個"/></td>
+            <td><input type="number" step="1" inputmode="numeric" id="MAT_SUTE" class="BT" placeholder="本"/></td>
+          </tr>
+          <tr class="mat-head"><td>樹脂900</td><td>樹脂1200</td><td>ｱｰｽﾓｰﾙ</td><td colspan="2"></td></tr>
+          <tr>
+            <td><input type="number" step="1" inputmode="numeric" id="MAT_J900" class="BT" placeholder="本"/></td>
+            <td><input type="number" step="1" inputmode="numeric" id="MAT_J1200" class="BT" placeholder="本"/></td>
+            <td><input type="number" step="1" inputmode="numeric" id="MAT_EM" class="BT" placeholder="本"/></td>
+            <td colspan="2" style="background:#f9fafb;"></td>
+          </tr>
+        </table>
+        <table style="margin-top:3px;">
+          <tr><td style="width:44px;">その他</td><td><input type="text" id="MAT_OTHER" class="t1" placeholder="その他材料"></td></tr>
+          <tr><td>メモ</td><td><input type="text" id="workMemo" class="t1" placeholder="作業メモ"></td></tr>
+        </table>
+        <div class="wiz-nav">
+          <button type="button" onclick="showKaishuStep(4)">⬅ 戻る</button>
+          <button type="button" class="primary" onclick="showKaishuStep(0)">✓ 完了して登録へ</button>
+        </div>
+      </div>
     </div>
 
     <input type="hidden" id="LAT"><input type="hidden" id="LNG">
@@ -429,7 +514,8 @@
       addBtn('📍', '現在地追従', function() { currentWatchReset(); currentWatch(); });
       addBtn('<span style="color:' + (mode === "kaishu" ? '#991b1b' : '#c026d3') + ';">未</span>', '未完了へズーム', function() { currentWatchReset(); mikan(); });
       addBtn('<span style="color:' + (mode === "kaishu" ? '#27593a' : '#534f4f') + ';">完</span>', '完了へズーム', function() { currentWatchReset(); kanryo(); });
-      addBtn('↩', 'メニューへ戻る', function() { window.location.href = './index.html'; });
+　　　addBtn('<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#334155" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>', 'メニューへ戻る', function() { window.location.href = './index.html'; });
+
       return c;
     }
   });
@@ -721,7 +807,7 @@
       var tRaw = String(currentRecord.tuti || "").trim();
       var tVal = (tRaw === "1" || tRaw === "舗装") ? "舗装" : ((tRaw === "2" || tRaw === "敷石") ? "敷石" : "不要");
       document.getElementById("KAISHU_TUTI").value = tVal;
-      renderPoleTabs(); loadPoleToForm(currentPoleIdx); ck();
+      renderPoleTabs(); loadPoleToForm(currentPoleIdx); showKaishuStep(0); ck();
       setTimeout(function() { var el = document.getElementById("repairedVal"); if (el && !el.disabled) el.focus(); }, 180);
     };
   }
@@ -813,6 +899,40 @@
       var next = currentRecord.poles.findIndex(function(pl, idx) { return idx !== currentPoleIdx && evalPoleStatus(pl) === "unworked"; });
       if (next !== -1) { currentPoleIdx = next; renderPoleTabs(); loadPoleToForm(next); } else ck0();
     };
+  }
+
+
+  function showKaishuStep(step) {
+    var ids = ["k-step-main", "k-step-1", "k-step-2", "k-step-3", "k-step-4", "k-step-5"];
+    ids.forEach(function(id, idx) {
+      var el = document.getElementById(id);
+      if (el) el.classList.toggle("active", idx === step);
+    });
+    if (step === 0) updateMatSummary();
+    if (step === 1) syncWizHighlight("wiz-tuti-group", document.getElementById("KAISHU_TUTI").value);
+    if (step === 2) syncWizHighlight("wiz-method-group", document.getElementById("MAT_METHOD").value);
+    if (step === 3) syncWizHighlight("wiz-poles-group", document.getElementById("MAT_POLES").value + "極");
+    if (step === 4) syncWizHighlight("wiz-rod-group", document.getElementById("MAT_ROD").value + "本");
+  }
+  function syncWizHighlight(groupId, val) {
+    var grp = document.getElementById(groupId);
+    if (!grp) return;
+    Array.from(grp.querySelectorAll("button")).forEach(function(b) {
+      b.classList.toggle("selected", b.textContent.trim() === String(val || "").trim());
+    });
+  }
+  function pickTuti(v) { document.getElementById("KAISHU_TUTI").value = v; updateMatSummary(); showKaishuStep(2); }
+  function pickMethod(v) { document.getElementById("MAT_METHOD").value = v; updateMatSummary(); showKaishuStep(3); }
+  function pickPoles(v) { document.getElementById("MAT_POLES").value = v; updateMatSummary(); showKaishuStep(4); }
+  function pickRod(v) { document.getElementById("MAT_ROD").value = v; updateMatSummary(); showKaishuStep(5); }
+  function updateMatSummary() {
+    var el = document.getElementById("kaishu-mat-summary");
+    if (!el) return;
+    var t = document.getElementById("KAISHU_TUTI").value || "不要";
+    var m = document.getElementById("MAT_METHOD").value || "-";
+    var p = document.getElementById("MAT_POLES").value || "-";
+    var r = document.getElementById("MAT_ROD").value || "-";
+    el.innerText = "地際: " + t + " / 工法: " + m + " / 極数: " + p + " / 本数: " + r;
   }
 
   function onGroupChange() {
