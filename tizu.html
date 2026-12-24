@@ -392,7 +392,7 @@
           <button type="button" class="wiz-btn" onclick="pickRod('5')">5本</button>
           <button type="button" class="wiz-btn" onclick="pickRod('6')">6本</button>
           <button type="button" class="wiz-btn" onclick="pickRod('7')">7本</button>
-          <button type="button" class="wiz-btn" onclick="pickRod('9')">8本</button>
+          <button type="button" class="wiz-btn" onclick="pickRod('8')">8本</button>
           <button type="button" class="wiz-btn" onclick="pickRod('9')">9本</button>
           <button type="button" class="wiz-btn" onclick="pickRod('10')">10本</button>
           <button type="button" class="wiz-btn" onclick="pickRod('11')">11本</button>
@@ -491,6 +491,7 @@
   var OMIT = L.featureGroup(), NGOVER = L.featureGroup();
 
   var map = L.map('map', {
+    preferCanvas: true,
     center: [43.06, 141.35], zoom: 15,
     layers: (mode === "kaishu") ? [gsipale, MI, NGOVER, KAN] : [gsipale, MI, KAN]
   });
@@ -514,8 +515,7 @@
       addBtn('📍', '現在地追従', function() { currentWatchReset(); currentWatch(); });
       addBtn('<span style="color:' + (mode === "kaishu" ? '#991b1b' : '#c026d3') + ';">未</span>', '未完了へズーム', function() { currentWatchReset(); mikan(); });
       addBtn('<span style="color:' + (mode === "kaishu" ? '#27593a' : '#534f4f') + ';">完</span>', '完了へズーム', function() { currentWatchReset(); kanryo(); });
-　　　addBtn('<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#334155" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>', 'メニューへ戻る', function() { window.location.href = './index.html'; });
-
+      addBtn('<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#334155" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>', 'メニューへ戻る', function() { window.location.href = './index.html'; });
       return c;
     }
   });
@@ -669,19 +669,25 @@
     });
   }
 
+  function addMarkerWithHitArea(group, lat, lng, styleOpts) {
+    var hitOpts = { radius: 18, stroke: false, fill: true, fillOpacity: 0, customID: styleOpts.customID };
+    group.addLayer(L.circleMarker([lat, lng], hitOpts).on("click", markerClick));
+    group.addLayer(L.circleMarker([lat, lng], styleOpts).on("click", markerClick));
+  }
+
   function addMarkerForRecord(d) {
     if (!d.myLAT || !d.myLNG) return;
     if (mode === "kaishu") {
       var st = evalRecordStatus(d);
       var opts = { customID: d.mykey, radius: 9, weight: 2, fillOpacity: 0.95 };
-      if (st === "done") { opts.color="#fff"; opts.fillColor="#16a34a"; KAN.addLayer(L.circleMarker([d.myLAT, d.myLNG], opts).on("click", markerClick)); }
-      else if (st === "ng_over") { opts.color="#dc2626"; opts.fillColor="#facc15"; opts.weight=3; opts.radius=10; NGOVER.addLayer(L.circleMarker([d.myLAT, d.myLNG], opts).on("click", markerClick)); }
-      else { opts.color="#fff"; opts.fillColor="#e11d48"; MI.addLayer(L.circleMarker([d.myLAT, d.myLNG], opts).on("click", markerClick)); }
+      if (st === "done") { opts.color="#fff"; opts.fillColor="#16a34a"; addMarkerWithHitArea(KAN, d.myLAT, d.myLNG, opts); }
+      else if (st === "ng_over") { opts.color="#dc2626"; opts.fillColor="#facc15"; opts.weight=3; opts.radius=10; addMarkerWithHitArea(NGOVER, d.myLAT, d.myLNG, opts); }
+      else { opts.color="#fff"; opts.fillColor="#e11d48"; addMarkerWithHitArea(MI, d.myLAT, d.myLNG, opts); }
     } else {
       var isDone = (Number(d.myvalue) > 0 || d.myetc === "1");
-      if (d.manageNo === "省略") OMIT.addLayer(L.circleMarker([d.myLAT, d.myLNG], { color:"#888", weight:1, fillColor:"#bbb", fillOpacity:0.6, radius:7, dashArray:"2,2", customID:d.mykey }).on("click", markerClick));
-      else if (isDone) KAN.addLayer(L.circleMarker([d.myLAT, d.myLNG], { color:"#fdfdfd", weight:1.5, fillColor:"#534f4f", fillOpacity:1, radius:9, customID:d.mykey }).on("click", markerClick));
-      else MI.addLayer(L.circleMarker([d.myLAT, d.myLNG], { color:"#fdfdfd", weight:1.5, fillColor:"#fa04b0", fillOpacity:1, radius:9, customID:d.mykey }).on("click", markerClick));
+      if (d.manageNo === "省略") addMarkerWithHitArea(OMIT, d.myLAT, d.myLNG, { color:"#888", weight:1, fillColor:"#bbb", fillOpacity:0.6, radius:7, dashArray:"2,2", customID:d.mykey });
+      else if (isDone) addMarkerWithHitArea(KAN, d.myLAT, d.myLNG, { color:"#fdfdfd", weight:1.5, fillColor:"#534f4f", fillOpacity:1, radius:9, customID:d.mykey });
+      else addMarkerWithHitArea(MI, d.myLAT, d.myLNG, { color:"#fdfdfd", weight:1.5, fillColor:"#fa04b0", fillOpacity:1, radius:9, customID:d.mykey });
     }
   }
 
